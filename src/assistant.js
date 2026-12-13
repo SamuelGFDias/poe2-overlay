@@ -197,8 +197,22 @@ class Assistant {
     this.pendingCharacter = true;
   }
 
-  addImage(pngBase64) {
-    this.pendingImages.push(pngBase64);
+  /** Anexa um print à próxima mensagem. thumb é uma miniatura (data URL) para mostrar na tela. */
+  addImage(pngBase64, thumb = null) {
+    this.pendingImages.push({ data: pngBase64, thumb });
+  }
+
+  removeImage(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= this.pendingImages.length) throw new Error('Print não encontrado.');
+    this.pendingImages.splice(index, 1);
+  }
+
+  clearImages() {
+    this.pendingImages = [];
+  }
+
+  pendingThumbs() {
+    return this.pendingImages.map((img) => img.thumb);
   }
 
   reset() {
@@ -323,7 +337,7 @@ class Assistant {
       this.pendingCharacter = false;
     }
     for (const img of this.pendingImages) {
-      content.push({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: img } });
+      content.push({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: img.data } });
     }
     this.pendingImages = [];
     content.push({ type: 'text', text: userText });

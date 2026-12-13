@@ -111,18 +111,54 @@ api.onBuild((info) => {
 api.onStatus((s) => {
   if (s.kind === 'pob') add('sys', `Build atualizada pelo Path of Building 2 (${s.name}). Ela vai junto com a próxima mensagem.`);
   if (s.kind === 'screenshot') {
-    const p = $('pending');
-    p.innerHTML = '';
-    const img = document.createElement('img');
-    img.src = s.dataUrl;
-    const span = document.createElement('span');
-    span.textContent = 'Print anexado: vai junto com a próxima mensagem.';
-    p.append(img, span);
-    p.classList.remove('hidden');
+    showPending(s.items);
     if (!input.value) input.value = 'Leia este print do meu personagem e me diga o que melhorar.';
     input.focus();
   }
 });
+
+// Prints anexados à próxima mensagem: cada um com botão de remover
+const X_ICON = '<path d="M18 6 6 18M6 6l12 12"/>';
+function showPending(items) {
+  const p = $('pending');
+  p.replaceChildren();
+  if (!items || !items.length) {
+    p.classList.add('hidden');
+    return;
+  }
+  items.forEach((thumb, i) => {
+    const box = document.createElement('div');
+    box.className = 'thumb';
+    const img = document.createElement('img');
+    img.src = thumb;
+    img.alt = `Print ${i + 1}`;
+    const rm = document.createElement('button');
+    rm.title = 'Remover este print';
+    rm.setAttribute('aria-label', 'Remover este print');
+    const svg = icon('search');
+    svg.innerHTML = X_ICON;
+    rm.appendChild(svg);
+    rm.onclick = () => removePending(i);
+    box.append(img, rm);
+    p.appendChild(box);
+  });
+  const info = document.createElement('span');
+  info.textContent = items.length === 1 ? 'Print anexado: vai junto com a próxima mensagem.' : `${items.length} prints anexados: vão juntos com a próxima mensagem.`;
+  p.appendChild(info);
+  if (items.length > 1) {
+    const all = document.createElement('button');
+    all.className = 'ghost';
+    all.textContent = 'Remover todos';
+    all.onclick = () => removePending('all');
+    p.appendChild(all);
+  }
+  p.classList.remove('hidden');
+}
+async function removePending(index) {
+  const r = await api.removeScreenshot(index);
+  if (!r.ok) add('err', r.error);
+  showPending(r.items);
+}
 api.onShown(({ clipboardBuild }) => {
   $('clip-hint').classList.toggle('hidden', !clipboardBuild);
   input.focus();
@@ -171,6 +207,7 @@ $('btn-quit').onclick = () => api.quit();
 $('btn-new').onclick = async () => {
   await api.reset();
   messages.innerHTML = '';
+  showPending([]);
   $('history').classList.add('hidden');
   add('sys', 'Nova conversa.');
 };
@@ -206,6 +243,7 @@ async function openConversation(id) {
   const r = await api.openConversation(id);
   if (!r.ok) return add('err', r.error);
   messages.innerHTML = '';
+  showPending([]);
   for (const m of r.messages) add(m.kind, m.text);
   add('sys', 'Conversa reaberta. Continue de onde parou.');
   $('history').classList.add('hidden');

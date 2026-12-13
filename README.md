@@ -56,7 +56,7 @@ O PoE2 não libera mais o perfil público sem login OAuth registrado na GGG, ent
 - **Código ou link do Path of Building 2**: importe o personagem no PoB2, clique em *Export* › *Generate* e cole o código (ou um link `pobb.in/...` / `poe.ninja/poe2/pob/...`) no campo do topo. Se o código já estiver copiado, o overlay oferece carregar sozinho.
   O PoB2 traz os status calculados (vida, resistências, DPS), então é a opção mais precisa.
 - **Página do personagem no poe.ninja** (`poe.ninja/poe2/builds/<liga>/character/<conta>/<personagem>`): o link em si não carrega, mas a página tem o campo *Import Code for Path of Building*. Copie esse código e cole no overlay. Funciona com personagens que aparecem no ranking do poe.ninja.
-- **Print da tela** (Ctrl+Shift+S): o Claude lê a imagem. Não precisa de nada instalado, mas é menos preciso.
+- **Print da tela** (Ctrl+Shift+S): o Claude lê a imagem. Não precisa de nada instalado, mas é menos preciso e só pega o que está na tela, então às vezes precisa de vários prints. Os prints ficam em miniatura acima do campo de mensagem até você enviar: o **X** em cada um remove aquele print (para trocar por um melhor, remova e tire outro), e **Remover todos** limpa a lista.
 
 Com o campo vazio, o botão **Carregar** usa o que estiver na área de transferência. Se o que foi colado não for uma build, a mensagem de erro diz o motivo (campo vazio, nome de personagem, link de outro site, link da página do personagem no poe.ninja).
 

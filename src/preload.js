@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('overlay', {
   loadFromClipboard: () => ipcRenderer.invoke('build:fromClipboard'),
   loadFromPob: () => ipcRenderer.invoke('build:fromPob'),
   screenshot: () => ipcRenderer.invoke('screenshot'),
+  removeScreenshot: (index) => ipcRenderer.invoke('screenshot:remove', index),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setSettings: (s) => ipcRenderer.invoke('settings:set', s),
   listConversations: () => ipcRenderer.invoke('history:list'),

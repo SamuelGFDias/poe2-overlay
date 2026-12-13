@@ -201,9 +201,9 @@ async function captureScreen() {
   const src = sources.find((s) => s.display_id === String(display.id)) || sources[0];
   if (!src) throw new Error('Não consegui capturar a tela.');
   const png = src.thumbnail.toPNG();
-  assistant.addImage(png.toString('base64'));
+  assistant.addImage(png.toString('base64'), 'data:image/png;base64,' + src.thumbnail.resize({ width: 320 }).toPNG().toString('base64'));
   showOverlay();
-  send('status', { kind: 'screenshot', dataUrl: 'data:image/png;base64,' + src.thumbnail.resize({ width: 320 }).toPNG().toString('base64') });
+  send('status', { kind: 'screenshot', items: assistant.pendingThumbs() });
 }
 
 // ---------- abrir junto com o jogo ----------
@@ -354,6 +354,15 @@ ipcMain.handle('build:fromClipboard', async () => {
     return { ok: true, info: await loadBuild(clipboard.readText()) };
   } catch (e) {
     return { ok: false, error: e.message };
+  }
+});
+ipcMain.handle('screenshot:remove', (_e, index) => {
+  try {
+    if (index === 'all') assistant.clearImages();
+    else assistant.removeImage(Number(index));
+    return { ok: true, items: assistant.pendingThumbs() };
+  } catch (e) {
+    return { ok: false, error: e.message, items: assistant.pendingThumbs() };
   }
 });
 ipcMain.handle('screenshot', async () => {

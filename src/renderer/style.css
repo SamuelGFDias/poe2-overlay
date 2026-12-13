@@ -43,7 +43,11 @@ label input, label select { margin-top: 3px; }
 .msg.bot code { background: #120e0a; padding: 0 4px; border-radius: 3px; }
 .tool { color: var(--muted); font-size: 12px; font-style: italic; }
 #pending { padding: 6px 12px; display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 12px; }
-#pending img { height: 48px; border: 1px solid var(--line); border-radius: 4px; }
+#pending { flex-wrap: wrap; }
+#pending img { height: 48px; border: 1px solid var(--line); border-radius: 4px; display: block; }
+#pending .thumb { position: relative; }
+#pending .thumb button { position: absolute; top: -6px; right: -6px; padding: 1px; border-radius: 50%; display: flex; background: #3a2d1d; }
+#pending .thumb button .icon { width: 12px; height: 12px; }
 #composer { display: flex; gap: 6px; padding: 8px 12px 4px; }
 #composer textarea { resize: none; }
 .quick { display: flex; gap: 6px; padding: 4px 12px 10px; flex-wrap: wrap; }

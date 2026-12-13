@@ -263,3 +263,23 @@ test('histórico: salva, lista, reabre e continua a conversa', async () => {
   assert.strictEqual(store.list().length, 0);
   assert.throws(() => store.load('../x'), /inválida/);
 });
+
+test('prints pendentes: remover um, remover todos e enviar só os que ficaram', async () => {
+  const { Assistant } = require('../src/assistant');
+  const a = new Assistant();
+  const sent = [];
+  a.client = { beta: { messages: { stream: (p) => { sent.push(JSON.parse(JSON.stringify(p.messages))); return { on() {}, finalMessage: async () => ({ content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn' }) }; } } } };
+  a.addImage('AAA', 'thumb-a');
+  a.addImage('BBB', 'thumb-b');
+  a.addImage('CCC', 'thumb-c');
+  a.removeImage(1);
+  assert.deepStrictEqual(a.pendingThumbs(), ['thumb-a', 'thumb-c']);
+  assert.throws(() => a.removeImage(5), /não encontrado/);
+  await a.send('leia', { text() {}, tool() {}, done() {} });
+  const images = sent[0][0].content.filter((b) => b.type === 'image').map((b) => b.source.data);
+  assert.deepStrictEqual(images, ['AAA', 'CCC']);
+  assert.deepStrictEqual(a.pendingThumbs(), []);
+  a.addImage('DDD', 'thumb-d');
+  a.clearImages();
+  assert.deepStrictEqual(a.pendingThumbs(), []);
+});
