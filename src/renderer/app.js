@@ -25,13 +25,36 @@ function icon(name, cls = 'icon sm') {
 // Markdown mínimo e seguro: escapa HTML e trata **negrito** e `código`
 const render = window.renderMarkdown; // src/renderer/markdown.js
 
+// ---------- rolagem ----------
+// Só acompanha o texto novo se você já estiver no fim. Rolou para cima? Fica onde está,
+// e a seta leva de volta para o fim.
+let stickToBottom = true;
+const NEAR_BOTTOM = 40;
+const atBottom = () => messages.scrollHeight - messages.scrollTop - messages.clientHeight <= NEAR_BOTTOM;
+function scrollToEnd(force = false) {
+  if (force) stickToBottom = true;
+  if (stickToBottom) messages.scrollTop = messages.scrollHeight;
+  updateBottomButton();
+}
+function updateBottomButton() {
+  $('btn-bottom').classList.toggle('hidden', atBottom());
+}
+messages.addEventListener('scroll', () => {
+  stickToBottom = atBottom();
+  updateBottomButton();
+});
+$('btn-bottom').onclick = () => {
+  scrollToEnd(true);
+  input.focus();
+};
+
 function add(kind, text) {
   const el = document.createElement('div');
   el.className = 'msg ' + kind;
   if (kind === 'bot') el.innerHTML = render(text);
   else el.textContent = text;
   messages.appendChild(el);
-  messages.scrollTop = messages.scrollHeight;
+  scrollToEnd(kind === 'user');
   return el;
 }
 
@@ -106,7 +129,7 @@ api.onDelta((d) => {
   if (!current) current = add('bot', '');
   currentText += d;
   current.innerHTML = render(currentText);
-  messages.scrollTop = messages.scrollHeight;
+  scrollToEnd();
 });
 const TOOL_LABEL = {
   notaveis_proximos: 'olhando notáveis próximos na árvore',
@@ -261,6 +284,8 @@ $('btn-new').onclick = async () => {
   messages.innerHTML = '';
   showPending([]);
   clearQueue();
+  stickToBottom = true;
+  updateBottomButton();
   $('history').classList.add('hidden');
   add('sys', 'Nova conversa.');
 };
@@ -301,6 +326,7 @@ async function openConversation(id) {
   for (const m of r.messages) add(m.kind, m.text);
   add('sys', 'Conversa reaberta. Continue de onde parou.');
   $('history').classList.add('hidden');
+  scrollToEnd(true);
 }
 $('btn-history').onclick = async () => {
   const panel = $('history');
