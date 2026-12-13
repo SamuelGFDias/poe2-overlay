@@ -1,0 +1,55 @@
+name: Relatar um bug
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por relatar! **Não cole a sua chave da API, tokens nem referências `op://`** aqui.
+        Falha de segurança? Use o reporte privado (aba Security), não uma issue.
+  - type: textarea
+    id: oque
+    attributes:
+      label: O que aconteceu
+      description: O que você fez, o que esperava e o que aconteceu.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      placeholder: |
+        1. Abri o overlay com Ctrl + '
+        2. Cliquei em ...
+        3. Apareceu ...
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão ou commit do overlay
+      placeholder: "0.1.0 ou o hash de git log -1"
+  - type: input
+    id: windows
+    attributes:
+      label: Versão do Windows
+      placeholder: Windows 11 24H2
+  - type: dropdown
+    id: modo
+    attributes:
+      label: Modo de vídeo do PoE2
+      options:
+        - Tela cheia em janela
+        - Tela cheia (exclusiva)
+        - Janela
+        - Não se aplica
+  - type: input
+    id: pob
+    attributes:
+      label: Versão do Path of Building 2 (se o bug envolve o PoB2)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Mensagens de erro ou prints
+      description: Mensagem do chat, saída do terminal do `npm start`. Confira antes que não há dados pessoais.
+      render: text

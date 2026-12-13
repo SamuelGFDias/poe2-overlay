@@ -1,0 +1,26 @@
+name: Sugerir uma melhoria
+description: Ideia de recurso ou mudança
+labels: [melhoria]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qual problema isso resolve
+      description: O que você está tentando fazer no jogo ou no PoB2 e o que atrapalha hoje.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Como você imagina
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas que você considerou
+  - type: checkboxes
+    id: regras
+    attributes:
+      label: Regras da GGG
+      options:
+        - label: A ideia não exige ler ou alterar arquivos do jogo nem automatizar ações dentro do jogo.
+          required: true
