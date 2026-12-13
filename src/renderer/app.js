@@ -442,7 +442,7 @@ api.onHotkeys(({ toggle, screenshot }) => {
   parts.push('Esc esconde');
   add('sys', parts.join(' · ') + '.\nNo PoE2 use Opções › Gráficos › Modo de exibição: Tela cheia em janela.');
   if (screenshot) $('btn-shot').title = `Print da tela (${screenshot})`;
-  if (toggle) $('btn-hide').title = `Esconder (Esc ou ${toggle})`;
+  if (toggle) $('btn-quit').title = `Esconder (Esc ou ${toggle}). Continua na área de notificação; para sair, clique com o botão direito no ícone perto do relógio`;
 });
 
 (async () => {
