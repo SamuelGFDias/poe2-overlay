@@ -15,6 +15,7 @@ usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ### Alterado
 
+- Print (botão da câmera, atalho ou imagem colada) não preenche mais uma mensagem padrão: vai com o que você escrever, ou sozinho se a caixa estiver vazia (#15).
 - Skills do overlay e planos que não começam com "Overlay - " são padrões: não podem ser alterados nem excluídos; para mudar, o assistente cria uma cópia (#11).
 - Salvar uma skill de build que já existe não sobrescreve mais na hora: vira um cartão com as diferenças para aprovar (#11).
 

@@ -158,7 +158,9 @@ function clearQueue() {
 
 async function sendText(text) {
   text = text.trim();
-  if (!text) return;
+  // Sem texto, só vale se houver print anexado: ele vai sozinho
+  const hasShots = !$('pending').classList.contains('hidden');
+  if (!text && (!hasShots || sending)) return;
   if (sending) {
     queue.push(text);
     input.value = '';
@@ -166,7 +168,7 @@ async function sendText(text) {
     renderQueue();
     return;
   }
-  const shots = $('pending').classList.contains('hidden') ? [] : await api.pendingImages();
+  const shots = hasShots ? await api.pendingImages() : [];
   add('user', text, shots);
   input.value = '';
   fitInput();
@@ -448,8 +450,6 @@ api.onStatus((s) => {
   if (s.kind === 'screenshot') {
     showView('chat');
     showPending(s.items);
-    if (!input.value) input.value = 'Leia este print do meu personagem e me diga o que melhorar.';
-    fitInput();
     input.focus();
   }
 });
@@ -631,10 +631,6 @@ async function attachImages(files) {
   }
   showView('chat');
   if (r && r.items) showPending(r.items);
-  if (!input.value.trim()) {
-    input.value = 'Olhe esta imagem do jogo e me diga o que você vê e o que eu devo fazer.';
-    fitInput();
-  }
   input.focus();
 }
 document.addEventListener('paste', (e) => {
