@@ -1,0 +1,124 @@
+// Testa o caminho build do PoB2 -> personagem -> consultas da árvore -> texto enviado ao Claude (sem chamar a API).
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const zlib = require('zlib');
+const pob = require('../src/pob');
+const treeApi = require('../src/tree');
+const { Assistant, characterBlock } = require('../src/assistant');
+
+const { nodes } = treeApi.tree();
+
+// Monta uma árvore plausível: início da Bruxa + 12 nós em sequência pelo grafo
+function witchTree() {
+  const startId = Object.keys(nodes).find((id) => nodes[id].t === 'start' && JSON.stringify(nodes[id].cls).includes('Witch'));
+  assert.ok(startId, 'achou o início da Bruxa');
+  const picked = [Number(startId)];
+  const seen = new Set(picked);
+  const queue = [Number(startId)];
+  while (queue.length && picked.length < 13) {
+    const cur = queue.shift();
+    for (const nb of nodes[cur].c) {
+      const n = nodes[nb];
+      if (seen.has(nb) || n.a || n.t === 'start' || n.t === 'ascStart') continue;
+      seen.add(nb);
+      picked.push(nb);
+      queue.push(nb);
+      if (picked.length >= 13) break;
+    }
+  }
+  return picked;
+}
+
+function sampleXml(nodeIds) {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<PathOfBuilding2>
+  <Build level="42" targetVersion="0_1" className="Witch" ascendClassName="Infernalist" mainSocketGroup="1">
+    <PlayerStat stat="Life" value="1234.5"/>
+    <PlayerStat stat="EnergyShield" value="310"/>
+    <PlayerStat stat="FireResist" value="75"/>
+    <PlayerStat stat="ColdResist" value="31"/>
+    <PlayerStat stat="CombinedDPS" value="18450.2"/>
+  </Build>
+  <Tree activeSpec="1">
+    <Spec treeVersion="1_0" classId="1" ascendClassId="1" nodes="${nodeIds.join(',')}"/>
+  </Tree>
+  <Skills activeSkillSet="1">
+    <SkillSet id="1">
+      <Skill enabled="true" slot="Weapon 1" label="">
+        <Gem nameSpec="Fireball" level="14" quality="10" enabled="true"/>
+        <Gem nameSpec="Fire Infusion" level="1" quality="0" enabled="true"/>
+      </Skill>
+    </SkillSet>
+  </Skills>
+  <Items activeItemSet="1">
+    <Item id="1">Rarity: RARE
+Doom Gnarl
+Bone Wand
+Unique ID: abc
+Item Level: 40
+Implicits: 1
+{tags:caster}+20% to Spell Damage
++35 to maximum Mana</Item>
+    <ItemSet id="1"><Slot name="Weapon 1" itemId="1"/></ItemSet>
+  </Items>
+  <Notes>teste</Notes>
+</PathOfBuilding2>`;
+}
+
+test('decodifica código do PoB e lê o personagem', async () => {
+  const ids = witchTree();
+  const code = zlib.deflateSync(Buffer.from(sampleXml(ids))).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
+  assert.deepStrictEqual(pob.detectSource(code).kind, 'code');
+  const ch = await pob.loadCharacter(code);
+  assert.strictEqual(ch.className, 'Witch');
+  assert.strictEqual(ch.ascendancy, 'Infernalist');
+  assert.strictEqual(ch.level, 42);
+  assert.strictEqual(ch.stats.Life, 1234.5);
+  assert.deepStrictEqual(ch.nodes, ids);
+  assert.strictEqual(ch.skillGroups[0].gems[0].name, 'Fireball');
+  assert.match(ch.equipment['Weapon 1'], /Bone Wand/);
+  assert.match(ch.equipment['Weapon 1'], /\+20% to Spell Damage/);
+  assert.doesNotMatch(ch.equipment['Weapon 1'], /Unique ID|\{tags/);
+});
+
+test('reconhece links do pobb.in e poe.ninja', () => {
+  assert.deepStrictEqual(pob.detectSource('https://pobb.in/AbC_12'), { kind: 'pobbin', id: 'AbC_12' });
+  assert.deepStrictEqual(pob.detectSource('poe.ninja/poe2/pob/19f0c'), { kind: 'ninja', id: '19f0c' });
+  assert.strictEqual(pob.detectSource('olá'), null);
+});
+
+test('link da página do personagem no poe.ninja explica onde está o código', async () => {
+  await assert.rejects(
+    pob.loadXml('https://poe.ninja/poe2/builds/conquerorsofwraeclast/character/Conta-1234/Personagem'),
+    /Import Code for Path of Building/
+  );
+});
+
+test('árvore: notáveis próximos, busca e caminho', () => {
+  const ids = witchTree();
+  const near = treeApi.nearbyNotables({ allocated: ids, ascendancy: 'Infernalist', maxDist: 8 });
+  assert.ok(near.length > 0, 'achou notáveis perto');
+  assert.ok(near.every((n) => n.pointsNeeded >= 1 && n.pointsNeeded <= 8));
+  assert.ok(near.every((n) => !ids.includes(n.id)));
+  const target = near[near.length - 1];
+  const p = treeApi.pathToNode({ allocated: ids, ascendancy: 'Infernalist', nodeId: target.id });
+  assert.strictEqual(p.pointsNeeded, target.pointsNeeded);
+  assert.strictEqual(p.path[p.path.length - 1].id, target.id);
+  const found = treeApi.searchNodes({ query: 'energy shield', allocated: ids, ascendancy: 'Infernalist' });
+  assert.ok(found.length > 0);
+});
+
+test('ferramentas do assistente e bloco do personagem', async () => {
+  const ids = witchTree();
+  const ch = pob.parseBuildXml(sampleXml(ids));
+  const a = new Assistant();
+  a.setCharacter(ch);
+  const r = a.runTool('notaveis_proximos', { max_pontos: 5 });
+  assert.ok(Array.isArray(r));
+  assert.throws(() => a.runTool('caminho_ate_no', { node_id: 'x' }));
+  const text = characterBlock(ch);
+  assert.match(text, /\[PERSONAGEM ATUAL\]/);
+  assert.match(text, /Witch \/ Infernalist — nível 42/);
+  assert.match(text, /Fireball 14\/10%/);
+});

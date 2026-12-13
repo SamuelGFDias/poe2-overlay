@@ -1,0 +1,356 @@
+// Processo principal do Electron: janela de overlay, atalhos globais, configuração e ponte com o chat.
+'use strict';
+const { app, BrowserWindow, globalShortcut, ipcMain, screen, desktopCapturer, clipboard, safeStorage } = require('electron');
+const fs = require('fs');
+const { execFile } = require('child_process');
+const path = require('path');
+const { Assistant } = require('./assistant');
+const pob = require('./pob');
+
+// 'Control+`' é a tecla de aspas (à esquerda do 1) no teclado ABNT2 (VK_OEM_3); F1 fica por último porque a Steam o usa
+const HOTKEY_TOGGLE = ['Control+`', 'Control+Shift+Space', 'Control+Alt+Space', 'Control+Shift+F1'];
+const HOTKEY_SCREENSHOT = ['Control+Shift+S', 'Control+Alt+S', 'Control+Shift+F2'];
+
+const assistant = new Assistant();
+let win = null;
+let busy = false;
+
+// ---------- configuração ----------
+const configFile = () => path.join(app.getPath('userData'), 'config.json');
+function readConfig() {
+  try {
+    return JSON.parse(fs.readFileSync(configFile(), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+function writeConfig(cfg) {
+  fs.mkdirSync(path.dirname(configFile()), { recursive: true });
+  fs.writeFileSync(configFile(), JSON.stringify(cfg, null, 2));
+}
+// Referência do 1Password (op://...) para a chave: fica em config.local.json na pasta do projeto
+// ou nas configurações do app. Só a referência é gravada; a chave é lida na hora pelo `op read`.
+const localConfigFile = path.join(__dirname, '..', 'config.local.json');
+function readLocalConfig() {
+  try {
+    return JSON.parse(fs.readFileSync(localConfigFile, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+function getApiKeyRef(cfg) {
+  return cfg.apiKeyRef || readLocalConfig().apiKeyRef || process.env.POE2_OVERLAY_KEY_REF || '';
+}
+function getApiKey(cfg) {
+  if (!cfg.apiKey) return '';
+  try {
+    return safeStorage.decryptString(Buffer.from(cfg.apiKey, 'base64'));
+  } catch {
+    return '';
+  }
+}
+// Token da conta de serviço do 1Password: com ele o `op read` não pede Windows Hello.
+// Se o processo foi aberto por um terminal antigo sem a variável, busca no ambiente do usuário do Windows.
+function serviceAccountEnv() {
+  const env = { ...process.env };
+  if (!env.OP_SERVICE_ACCOUNT_TOKEN && process.platform === 'win32') {
+    try {
+      const out = require('child_process').execFileSync('reg', ['query', 'HKCU\\Environment', '/v', 'OP_SERVICE_ACCOUNT_TOKEN'], {
+        encoding: 'utf8',
+        windowsHide: true,
+      });
+      const m = /OP_SERVICE_ACCOUNT_TOKEN\s+REG_(?:EXPAND_)?SZ\s+(\S+)/.exec(out);
+      if (m) env.OP_SERVICE_ACCOUNT_TOKEN = m[1];
+    } catch {
+      // sem conta de serviço: o op usa o app do 1Password (pode pedir Windows Hello)
+    }
+  }
+  return env;
+}
+function readFrom1Password(ref) {
+  return new Promise((resolve, reject) => {
+    // Sem conta de serviço o 1Password pode pedir aprovação na tela: por isso o tempo limite é longo
+    execFile('op', ['read', '--no-newline', ref], { timeout: 120000, windowsHide: true, env: serviceAccountEnv() }, (err, stdout, stderr) => {
+      if (err) return reject(new Error('1Password: ' + (String(stderr).trim() || err.message)));
+      resolve(String(stdout).trim());
+    });
+  });
+}
+let keySource = 'nenhuma';
+let keyError = '';
+let keyReady = Promise.resolve();
+// Enquanto o 1Password pede aprovação (Windows Hello), o overlay sai da frente para não cobrir nem roubar o clique.
+let authPending = false;
+async function applyConfig() {
+  const cfg = readConfig();
+  let apiKey = getApiKey(cfg);
+  keySource = apiKey ? 'salva' : 'nenhuma';
+  keyError = '';
+  const ref = getApiKeyRef(cfg);
+  if (!apiKey && ref) {
+    const wasVisible = !!(win && win.isVisible());
+    authPending = true;
+    if (wasVisible) win.hide();
+    try {
+      apiKey = await readFrom1Password(ref);
+      keySource = '1password';
+    } catch (e) {
+      keySource = 'erro';
+      keyError = `Não consegui ler a chave do 1Password (${ref}). ${e.message}`;
+    } finally {
+      authPending = false;
+      if (wasVisible) showOverlay();
+    }
+    if (keyError) send('chat:error', keyError);
+  }
+  assistant.configure({ apiKey, model: cfg.model, effort: cfg.effort });
+}
+
+// ---------- janela ----------
+function createWindow() {
+  const { workArea } = screen.getPrimaryDisplay();
+  const width = 480;
+  const height = Math.round(workArea.height * 0.86);
+  win = new BrowserWindow({
+    x: workArea.x + workArea.width - width - 16,
+    y: workArea.y + Math.round((workArea.height - height) / 2),
+    width,
+    height,
+    minWidth: 360,
+    minHeight: 300,
+    frame: false,
+    transparent: true,
+    resizable: true,
+    skipTaskbar: true,
+    show: false,
+    alwaysOnTop: true,
+    backgroundColor: '#00000000',
+    icon: path.join(__dirname, '..', 'assets', 'icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  // Nível "screen-saver" mantém a janela acima do jogo em Tela cheia em janela
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+}
+
+function send(channel, payload) {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+}
+
+function showOverlay() {
+  if (authPending) return; // espera o 1Password terminar
+  win.show();
+  win.focus();
+  send('overlay:shown', { clipboardBuild: !!pob.detectSource(clipboard.readText()) });
+}
+function hideOverlay() {
+  win.hide();
+}
+function toggleOverlay() {
+  if (win.isVisible() && win.isFocused()) hideOverlay();
+  else showOverlay();
+}
+
+async function captureScreen() {
+  const wasVisible = win.isVisible();
+  if (wasVisible) {
+    win.hide();
+    await new Promise((r) => setTimeout(r, 150)); // tira o overlay do print
+  }
+  const display = screen.getPrimaryDisplay();
+  const scale = Math.min(1, 1920 / (display.size.width * display.scaleFactor));
+  const sources = await desktopCapturer.getSources({
+    types: ['screen'],
+    thumbnailSize: {
+      width: Math.round(display.size.width * display.scaleFactor * scale),
+      height: Math.round(display.size.height * display.scaleFactor * scale),
+    },
+  });
+  const src = sources.find((s) => s.display_id === String(display.id)) || sources[0];
+  if (!src) throw new Error('Não consegui capturar a tela.');
+  const png = src.thumbnail.toPNG();
+  assistant.addImage(png.toString('base64'));
+  showOverlay();
+  send('status', { kind: 'screenshot', dataUrl: 'data:image/png;base64,' + src.thumbnail.resize({ width: 320 }).toPNG().toString('base64') });
+}
+
+// ---------- abrir junto com o jogo ----------
+// Com --background (inicialização do Windows) o overlay fica escondido e aparece quando o PoE2 abre.
+const BACKGROUND = process.argv.includes('--background');
+const GAME_EXE = /^"PathOfExile[^"]*\.exe"/im; // PathOfExile.exe, PathOfExile_x64.exe, PathOfExileSteam.exe...
+let gameRunning = false;
+function isGameRunning() {
+  return new Promise((resolve) => {
+    execFile('tasklist', ['/FO', 'CSV', '/NH'], { windowsHide: true, maxBuffer: 8 * 1024 * 1024 }, (err, stdout) => {
+      resolve(!err && GAME_EXE.test(String(stdout)));
+    });
+  });
+}
+function watchGame() {
+  const tick = async () => {
+    const running = await isGameRunning();
+    if (running && !gameRunning) {
+      // Espera o jogo abrir a janela e mostra sem tirar o foco dele
+      setTimeout(() => {
+        if (gameRunning && win && !win.isVisible() && !authPending) win.showInactive();
+      }, 8000);
+    } else if (!running && gameRunning && win && win.isVisible()) {
+      hideOverlay();
+    }
+    gameRunning = running;
+  };
+  tick();
+  setInterval(tick, 4000);
+}
+
+// ---------- build ----------
+async function loadBuild(text, { save = true } = {}) {
+  const ch = await pob.loadCharacter(text);
+  assistant.setCharacter(ch);
+  if (save) {
+    const cfg = readConfig();
+    cfg.lastBuild = String(text).trim();
+    writeConfig(cfg);
+  }
+  const info = {
+    className: ch.className,
+    ascendancy: ch.ascendancy,
+    level: ch.level,
+    life: ch.stats.Life,
+    es: ch.stats.EnergyShield,
+    dps: ch.stats.CombinedDPS || ch.stats.TotalDPS,
+    nodes: ch.nodes.length,
+  };
+  send('build:loaded', info);
+  return info;
+}
+
+// ---------- IPC ----------
+ipcMain.handle('chat:send', async (_e, text) => {
+  if (busy) return { ok: false, error: 'Ainda respondendo a mensagem anterior.' };
+  busy = true;
+  try {
+    await keyReady; // espera o 1Password na primeira mensagem
+    await assistant.send(String(text), {
+      text: (d) => send('chat:delta', d),
+      tool: (name, input) => send('chat:tool', { name, input }),
+      done: () => send('chat:done'),
+    });
+    return { ok: true };
+  } catch (e) {
+    const msg =
+      e && e.status === 401
+        ? 'Chave da API inválida. Abra as configurações e confira a chave.'
+        : (e && e.message) || String(e);
+    send('chat:error', msg);
+    return { ok: false, error: msg };
+  } finally {
+    busy = false;
+  }
+});
+ipcMain.handle('chat:reset', () => {
+  assistant.reset();
+  return true;
+});
+ipcMain.handle('build:load', async (_e, text) => {
+  try {
+    return { ok: true, info: await loadBuild(text) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+ipcMain.handle('build:fromClipboard', async () => {
+  try {
+    return { ok: true, info: await loadBuild(clipboard.readText()) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+ipcMain.handle('screenshot', async () => {
+  try {
+    await captureScreen();
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+ipcMain.handle('settings:get', () => {
+  const cfg = readConfig();
+  return {
+    hasKey: !!getApiKey(cfg),
+    keyRef: getApiKeyRef(cfg),
+    keySource,
+    model: cfg.model || 'claude-opus-5-5',
+    effort: cfg.effort || 'medium',
+    encryption: safeStorage.isEncryptionAvailable(),
+  };
+});
+ipcMain.handle('settings:set', async (_e, s) => {
+  const cfg = readConfig();
+  if (typeof s.apiKey === 'string') {
+    const key = s.apiKey.trim();
+    if (!key) {
+      delete cfg.apiKey;
+      delete cfg.apiKeyRef;
+    } else if (key.startsWith('op://')) {
+      cfg.apiKeyRef = key; // referência do 1Password, não é a chave
+      delete cfg.apiKey;
+    }
+    else if (safeStorage.isEncryptionAvailable()) cfg.apiKey = safeStorage.encryptString(key).toString('base64');
+    else return { ok: false, error: 'O Windows não liberou criptografia para guardar a chave. Use a variável ANTHROPIC_API_KEY.' };
+  }
+  if (s.model) cfg.model = s.model;
+  if (s.effort) cfg.effort = s.effort;
+  writeConfig(cfg);
+  await applyConfig();
+  return { ok: true };
+});
+ipcMain.on('overlay:hide', hideOverlay);
+ipcMain.on('app:quit', () => app.quit());
+
+// ---------- ciclo de vida ----------
+app.setAppUserModelId('PoE2Overlay.Assistente');
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => win && showOverlay());
+  app.whenReady().then(async () => {
+    createWindow();
+    keyReady = applyConfig();
+    // Usa o primeiro atalho livre de cada lista (outro programa pode já ter o padrão)
+    const register = (list, fn) => list.find((acc) => globalShortcut.register(acc, fn)) || null;
+    const pretty = (acc) => (acc ? acc.replace('Control', 'Ctrl').replace('+`', " + ' (aspas)") : null);
+    const toggleKey = pretty(register(HOTKEY_TOGGLE, toggleOverlay));
+    const shotKey = pretty(register(HOTKEY_SCREENSHOT, () => captureScreen().catch((e) => send('chat:error', e.message))));
+    win.webContents.once('did-finish-load', async () => {
+      send('hotkeys', { toggle: toggleKey, screenshot: shotKey });
+      const missing = [!toggleKey && 'mostrar/esconder', !shotKey && 'print'].filter(Boolean);
+      if (missing.length) send('chat:error', `Todos os atalhos de ${missing.join(' e ')} já estão em uso por outros programas. Use os botões do topo.`);
+      const cfg = readConfig();
+      if (cfg.lastBuild) loadBuild(cfg.lastBuild, { save: false }).catch(() => {});
+      // Só aparece depois que o 1Password liberar a chave, para não ficar na frente do Windows Hello
+      await keyReady;
+      if (keyError) send('chat:error', keyError);
+      if (!BACKGROUND) showOverlay();
+      watchGame();
+      // Para desenvolvimento: POE2_OVERLAY_SNAPSHOT=arquivo.png salva um print da janela e fecha
+      if (process.env.POE2_OVERLAY_SNAPSHOT) {
+        setTimeout(async () => {
+          const img = await win.webContents.capturePage();
+          fs.writeFileSync(process.env.POE2_OVERLAY_SNAPSHOT, img.toPNG());
+          app.quit();
+        }, 2500);
+      }
+    });
+  });
+  app.on('will-quit', () => globalShortcut.unregisterAll());
+  app.on('window-all-closed', () => app.quit());
+}

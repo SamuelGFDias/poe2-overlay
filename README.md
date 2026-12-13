@@ -1,0 +1,104 @@
+# PoE2 Overlay — assistente de build com Claude
+
+Janela transparente que fica por cima do Path of Exile 2 com um chat de IA (Claude). Ela lê o seu personagem pelo Path of Building 2 ou por um print da tela e sugere melhorias na árvore de passivas, nas gemas e nos equipamentos.
+
+O app **não mexe no cliente do jogo**: é uma janela separada, como os overlays de preço. Assim não viola os termos da GGG.
+
+## Primeira vez
+
+1. No PoE2: **Opções › Gráficos › Modo de exibição: Tela cheia em janela** (em tela cheia exclusiva nenhum overlay aparece).
+2. Instale as dependências e abra o app:
+   ```powershell
+   npm install
+   npm start
+   ```
+3. Chave da API da Anthropic, em uma destas formas:
+   - **1Password (recomendado)**: copie `config.local.example.json` para `config.local.json` e ponha nele a referência da chave (aqui usamos `op://Dev/POE2_MOD/credencial`). Esse arquivo guarda só a referência e não vai para o Git. Quando o app abre, ele lê a chave com o 1Password CLI (`op read`), e a chave nunca é gravada em arquivo. Com a conta de serviço do 1Password (`OP_SERVICE_ACCOUNT_TOKEN` no ambiente do usuário do Windows), ele lê a chave sem pedir Windows Hello, mesmo se for aberto por um terminal antigo. Sem conta de serviço, o 1Password pede aprovação, e o overlay só aparece depois que você aprova, para não ficar na frente da janela do Windows Hello. Também dá para colar outra referência `op://...` nas configurações.
+   - Colar a chave nas configurações (ícone de ajustes): ela fica guardada criptografada pelo Windows.
+   - A variável `ANTHROPIC_API_KEY` ou o login do `ant auth login`.
+
+## Abrir pelo menu Iniciar e junto com o jogo
+
+```powershell
+npm run shortcut       # cria "PoE2 Overlay" no menu Iniciar
+npm run autostart      # também inicia com o Windows, escondido, e aparece sozinho quando o PoE2 abre
+npm run autostart:off  # desliga a inicialização com o Windows
+```
+
+No modo automático, o overlay confere a cada 4 segundos se o jogo (`PathOfExile*.exe`, inclusive a versão da Steam) está aberto. Ele aparece cerca de 8 segundos depois que o jogo abre, sem tirar o foco do jogo, e se esconde quando o jogo fecha.
+
+## Atalhos
+
+| Atalho | O que faz |
+|---|---|
+| Ctrl + ' (aspas, à esquerda do 1) | Mostra ou esconde o overlay |
+| Ctrl+Shift+S | Tira print da tela (abra antes a tela do personagem ou a árvore) e anexa à próxima mensagem |
+| Esc | Esconde o overlay |
+
+Se outro programa já usar o atalho padrão, o overlay usa o próximo livre: Ctrl+Shift+Space, Ctrl+Alt+Space ou Ctrl+Shift+F1 (a Steam costuma capturar o F1) para mostrar/esconder, e Ctrl+Alt+S ou Ctrl+Shift+F2 para o print. A mensagem de boas-vindas mostra quais ficaram ativos.
+
+## Como carregar o personagem
+
+O PoE2 não libera mais o perfil público sem login OAuth registrado na GGG, então o overlay usa uma destas opções:
+
+- **Código ou link do Path of Building 2**: importe o personagem no PoB2, clique em *Export* › *Generate* e cole o código (ou um link `pobb.in/...` / `poe.ninja/poe2/pob/...`) no campo do topo. Se o código já estiver copiado, o overlay oferece carregar sozinho.
+  O PoB2 traz os status calculados (vida, resistências, DPS), então é a opção mais precisa.
+- **Página do personagem no poe.ninja** (`poe.ninja/poe2/builds/<liga>/character/<conta>/<personagem>`): o link em si não carrega, mas a página tem o campo *Import Code for Path of Building*. Copie esse código e cole no overlay. Funciona com personagens que aparecem no ranking do poe.ninja.
+- **Print da tela** (Ctrl+Shift+S): o Claude lê a imagem. Não precisa de nada instalado, mas é menos preciso.
+
+A última build carregada volta sozinha quando o app abre.
+
+## Limitações conhecidas
+
+- **Só aparece em Tela cheia em janela.** Em tela cheia exclusiva o Windows não deixa nenhuma janela ficar por cima do jogo.
+- **Não lê o personagem sozinho.** Os dados do personagem na GGG exigem um app OAuth registrado por eles, e não reusamos o login do Path of Building. Por isso é preciso colar o código do PoB2 / poe.ninja ou mandar um print.
+- **Link da página do personagem no poe.ninja não carrega direto.** A API que a página usa é protegida contra acesso automático; copie o código de importação da página (veja acima).
+- **Atalhos podem estar ocupados.** O Ctrl+Shift+Space pode estar em uso por outro programa e a Steam captura o F1; por isso o padrão é Ctrl + aspas, com reservas.
+- **Abertura automática com o jogo:** a detecção do processo do jogo foi testada, mas o aparecimento automático ainda não foi validado com o jogo aberto.
+- **A análise depende dos dados do PoB2.** Os status vêm do cálculo do PoB2 salvo no código; mudanças feitas no jogo depois do export não aparecem até exportar de novo.
+- **Custa por uso** da API da Anthropic (veja Custos).
+- **Comandos de instalação no Windows:** o `npm run shortcut` e o `npm run autostart` usam PowerShell por meio do Node (não precisa liberar scripts `.ps1`). Rode-os num terminal normal, fora de apps isolados.
+
+## O que o chat faz
+
+- Analisa o personagem (defesas, resistências, dano, sinergia de gemas).
+- Sugere os próximos pontos da árvore usando a árvore real do PoE2: acha notáveis e keystones perto da sua árvore, conta os pontos e mostra o caminho nó por nó.
+- Procura nós por nome ou status ("energy shield", "minion", "Eldritch Battery").
+
+## Custos e modelo
+
+Cada mensagem usa a API da Anthropic e é cobrada por uso. Nas configurações dá para escolher o modelo e o esforço:
+
+- **Opus 5.5** (padrão): a melhor análise.
+- **Sonnet 5.5**: mais barato.
+- **Haiku 5.5**: bem mais barato, para perguntas rápidas.
+
+O app usa cache de prompt para baratear as conversas longas.
+
+## Skills de IA para configurar e manter
+
+A pasta `.claude/skills/` traz skills do Claude Code. Abra o Claude Code na pasta do projeto e peça em português, por exemplo "configura o overlay para mim":
+
+- **configurar-overlay**: instalação do zero (dependências, chave pela 1Password ou outra forma, modo de vídeo do jogo, menu Iniciar e abertura com o jogo), conferindo cada passo.
+- **diagnosticar-overlay**: atalho que não abre, overlay que não aparece, erro de chave ou do 1Password, build não reconhecida.
+- **atualizar-arvore**: atualiza a árvore de passivas depois de patch ou liga nova e confere com os testes.
+
+## Atualizar a árvore de passivas
+
+Quando sair uma nova versão da árvore no PoB2:
+
+```powershell
+npm run build-tree
+```
+
+## Estrutura
+
+- `src/main.js`: janela, atalhos, configurações e print da tela
+- `src/assistant.js`: conversa com o Claude e as ferramentas da árvore
+- `src/pob.js`: leitura de builds do Path of Building 2
+- `src/tree.js`: consultas na árvore (notáveis próximos, busca, caminho)
+- `scripts/build-tree.js`: gera `data/tree.json` a partir dos dados do PoB2
+- `test/`: testes (`npm test`)
+- `.claude/skills/`: skills do Claude Code para configurar e manter o overlay
+
+Ideias para depois: rodar o motor de cálculo do PoB2 para medir o ganho de cada nó (como fazem os projetos `pob2-mcp`) e preço de itens via poe.ninja.
