@@ -789,7 +789,8 @@ class Assistant {
       content.push({ type: 'text', text: '[AVISOS DO OVERLAY]\n' + this.notes.join('\n') });
       this.notes = [];
     }
-    content.push({ type: 'text', text: userText });
+    // Print enviado sem mensagem: vai só a imagem (a API não aceita bloco de texto vazio)
+    if (userText && userText.trim()) content.push({ type: 'text', text: userText });
     this.history.push({ role: 'user', content });
     // Memória e skills entram como mensagem de sistema depois da mensagem do jogador (no começo da conversa
     // ou quando mudaram pela tela de ajustes), sem mexer no prompt de sistema fixo, que fica em cache.

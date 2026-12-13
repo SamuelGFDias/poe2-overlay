@@ -519,3 +519,15 @@ test('conversa reaberta traz as imagens da mensagem', () => {
   ]);
   assert.deepStrictEqual(out[0], { kind: 'user', text: 'olha a árvore', images: ['data:image/png;base64,AAAA'] });
 });
+
+test('print enviado sem mensagem: vai só a imagem e volta na tela ao reabrir', () => {
+  const { toDisplay } = require('../src/conversations');
+  const history = [
+    { role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAA' } }, { type: 'text', text: '[AVISOS DO OVERLAY]\nx' }] },
+    { role: 'assistant', content: [{ type: 'text', text: 'Vi o print.' }] },
+  ];
+  assert.deepStrictEqual(toDisplay(history), [
+    { kind: 'user', text: '', images: ['data:image/png;base64,AAA'] },
+    { kind: 'bot', text: 'Vi o print.' },
+  ]);
+});

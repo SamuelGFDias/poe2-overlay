@@ -12,7 +12,7 @@ const newId = () => new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) 
 /** Texto digitado pelo jogador numa mensagem (ignora o bloco do personagem e resultados de ferramenta). */
 function userText(msg) {
   if (typeof msg.content === 'string') return msg.content;
-  const texts = msg.content.filter((b) => b.type === 'text' && !b.text.startsWith('[PERSONAGEM ATUAL]')).map((b) => b.text);
+  const texts = msg.content.filter((b) => b.type === 'text' && !b.text.startsWith('[PERSONAGEM ATUAL]') && !b.text.startsWith('[AVISOS DO OVERLAY]')).map((b) => b.text);
   return texts.length ? texts[texts.length - 1] : null;
 }
 
@@ -22,12 +22,13 @@ function toDisplay(history) {
   let bot = null;
   for (const msg of history) {
     if (msg.role === 'user') {
-      const text = userText(msg);
-      if (text === null) continue; // só resultados de ferramenta: a resposta continua
       // Imagens que foram junto (print, colada ou arrastada): voltam para a tela como miniaturas
       const images = (Array.isArray(msg.content) ? msg.content : [])
         .filter((b) => b.type === 'image' && b.source && b.source.type === 'base64')
         .map((b) => `data:${b.source.media_type || 'image/png'};base64,${b.source.data}`);
+      let text = userText(msg);
+      if (text === null && !images.length) continue; // só resultados de ferramenta: a resposta continua
+      if (text === null) text = ''; // print enviado sem mensagem
       out.push(images.length ? { kind: 'user', text, images } : { kind: 'user', text });
       bot = null;
     } else if (msg.role === 'assistant') {
