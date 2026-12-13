@@ -386,6 +386,7 @@ const RES_INFO = [
   ['chaos', 'Caos', '#b07ad8'],
 ];
 let charName = null;
+let charList = []; // personagens da conta, para marcar o carregado
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -399,6 +400,7 @@ function showChar(info) {
   // O PoB2 chama de "Unnamed build" a build sem nome: aí vale o nome do personagem importado
   if (info.name && !/^Unnamed build$/i.test(info.name)) charName = info.name;
   const name = charName || info.className;
+  if (charList.length) renderCharacters(charList);
   const res = info.resists || null;
   const weak = res ? RES_INFO.slice(0, 3).filter(([k]) => res[k] < RES_LOW).sort((a, b) => res[a[0]] - res[b[0]])[0] : null;
   // faixa do chat: nome, nível e o ponto mais fraco
@@ -526,7 +528,10 @@ $('btn-pob').onclick = () => loadBuild(api.loadFromPob());
 
 // ---------- personagens da conta, importados pelo PoB2 ----------
 let pobWorking = false;
+// O destaque e o "Atualizar" vão para o personagem carregado no overlay; o último jogado é só informação
+const isLoaded = (c) => !!charName && c.name.toLowerCase() === charName.toLowerCase();
 function renderCharacters(list) {
+  charList = list;
   const ul = $('chars-list');
   ul.replaceChildren();
   if (!list.length) {
@@ -538,7 +543,8 @@ function renderCharacters(list) {
   }
   for (const c of list) {
     const li = document.createElement('li');
-    if (c.current) li.classList.add('active');
+    const loaded = isLoaded(c);
+    if (loaded) li.classList.add('active');
     const txt = document.createElement('span');
     txt.className = 'txt';
     txt.textContent = c.name;
@@ -546,8 +552,8 @@ function renderCharacters(list) {
     small.textContent = `${c.className} nível ${c.level} · ${c.league}${c.current ? ' · último jogado' : ''}`;
     txt.appendChild(small);
     const btn = document.createElement('button');
-    btn.textContent = c.current ? 'Atualizar' : 'Importar';
-    if (!c.current) btn.className = 'primary';
+    btn.textContent = loaded ? 'Atualizar' : 'Importar';
+    if (!loaded) btn.className = 'primary';
     btn.onclick = () => importCharacter(c.name);
     li.append(txt, btn);
     ul.appendChild(li);
@@ -575,6 +581,7 @@ async function importCharacter(name) {
   if (r.ok) {
     charName = name;
     if (lastInfo) showChar(lastInfo);
+    else renderCharacters(charList);
     showView('chat');
     add('sys', `${name} importado pelo PoB2 e carregado. Ele vai junto com a próxima mensagem.`);
   } else add('err', r.error);
@@ -691,7 +698,16 @@ document.addEventListener('keydown', (e) => {
   if (!$('lightbox').classList.contains('hidden')) return closeLightbox();
   api.hide();
 });
-document.querySelectorAll('.quick button').forEach((b) => (b.onclick = () => sendText(b.dataset.q)));
+// Atalhos só preenchem a caixa com o texto padrão (trocando o de outro atalho); o jogador ajusta e envia
+document.querySelectorAll('.quick button').forEach(
+  (b) =>
+    (b.onclick = () => {
+      input.value = b.dataset.q;
+      fitInput();
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    })
+);
 
 $('btn-quit').onclick = () => api.quit();
 $('btn-new').onclick = async () => {

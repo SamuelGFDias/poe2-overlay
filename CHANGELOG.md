@@ -15,6 +15,7 @@ usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ### Alterado
 
+- Os atalhos do chat (Analisar personagem, Próximos pontos, Gemas...) só colocam o texto padrão na caixa, para você ajustar antes de enviar (#18).
 - Print (botão da câmera, atalho ou imagem colada) não preenche mais uma mensagem padrão: vai com o que você escrever, ou sozinho se a caixa estiver vazia (#15).
 - Skills do overlay e planos que não começam com "Overlay - " são padrões: não podem ser alterados nem excluídos; para mudar, o assistente cria uma cópia (#11).
 - Salvar uma skill de build que já existe não sobrescreve mais na hora: vira um cartão com as diferenças para aprovar (#11).
@@ -23,6 +24,7 @@ usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 - Telas com muitos grupos (como Ajustes) rolam em vez de espremer o conteúdo.
 - Conversa reaberta depois de atualizar o overlay não dá mais erro 400 de bloco de pensamento de outra conversa: a API descarta esses blocos e a conversa segue (#13).
+- A lista de personagens da conta destaca o personagem carregado no overlay (com **Atualizar**), não o último jogado (#17).
 
 ## [0.1.0] - 2026-12-13
 
