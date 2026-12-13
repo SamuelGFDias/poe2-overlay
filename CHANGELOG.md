@@ -16,6 +16,10 @@ usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 - README com seções para quem chega de fora: requisitos, instalação, configuração da chave
   da Anthropic, licença e créditos dos dados.
 
+- `CLAUDE.md`, `AGENTS.md` e as skills **contribuir** e **revisar-pr** para quem contribui com um agente de IA; as regras ficam só no CONTRIBUTING.
+- `npm run ui-preview`: prints de todas as abas com dados de exemplo, sem jogo nem chave da API.
+- Prints das abas no README.
+
 ### Alterado
 
 - O README usa uma referência `op://` genérica de exemplo.

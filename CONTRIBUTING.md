@@ -19,6 +19,17 @@ npm start
 
 Para usar o chat você precisa de uma chave da API da Anthropic (veja o README).
 
+## Contribuir com um agente de IA
+
+Dá para contribuir com a ajuda de um agente (Claude Code, Codex, Cursor, Copilot e outros):
+
+- **[CLAUDE.md](CLAUDE.md)** e **[AGENTS.md](AGENTS.md)** apresentam o projeto ao agente e apontam para este arquivo.
+- A skill **contribuir** (`.claude/skills/contribuir/`) leva o agente da ideia ao pull request; a **revisar-pr** revisa um PR. No Claude Code, peça algo como "quero adicionar X ao overlay"; em outros agentes, peça para seguir o arquivo `SKILL.md` da skill.
+- As skills não copiam regras: **este arquivo é a fonte da verdade**, e elas o leem na hora. Para mudar a política de colaboração, edite só o CONTRIBUTING.
+- Para ver a interface sem o jogo e sem a chave, rode `npm run ui-preview`: ele salva um print de cada aba em `out/ui-preview/`. Para atualizar os prints do README, rode `npm run ui-preview -- docs`.
+
+O agente não substitui a sua revisão: confira o diff e teste antes de abrir o PR, como faria sem ele.
+
 ## Testes
 
 ```powershell

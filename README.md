@@ -269,13 +269,17 @@ Cada mensagem usa a API da Anthropic e é cobrada por uso. Na aba **Ajustes** d�
 
 O app usa cache de prompt para baratear as conversas longas.
 
-## Skills de IA para configurar e manter
+## Skills de IA para configurar, manter e contribuir
 
 A pasta `.claude/skills/` traz skills do Claude Code. Abra o Claude Code na pasta do projeto e peça em português, por exemplo "configura o overlay para mim":
 
 - **configurar-overlay**: instalação do zero (dependências, chave pela 1Password ou outra forma, modo de vídeo do jogo, menu Iniciar e abertura com o jogo), conferindo cada passo.
 - **diagnosticar-overlay**: atalho que não abre, overlay que não aparece, erro de chave ou do 1Password, build não reconhecida.
 - **atualizar-arvore**: atualiza a árvore de passivas depois de patch ou liga nova e confere com os testes.
+- **contribuir**: leva uma funcionalidade nova ou uma correção da ideia até o pull request ("quero adicionar X ao overlay").
+- **revisar-pr**: revisa um pull request antes do merge.
+
+As skills de colaboração não guardam as regras: elas leem o [CONTRIBUTING.md](CONTRIBUTING.md) na hora em que rodam, então quem mantém o projeto muda a política só nele. O [CLAUDE.md](CLAUDE.md) (e o [AGENTS.md](AGENTS.md), para outros agentes como Codex, Cursor e Copilot) apresenta o projeto ao agente e aponta para esses arquivos.
 
 ## Atualizar a árvore de passivas
 
@@ -303,7 +307,8 @@ npm run build-tree
 - `src/pobControl.js` e `src/pobAutomation.js`: personagens da conta (aba Personagem), que comanda a janela do PoB2 (cliques e teclas via user32.dll, com o koffi) e lê a lista de personagens que ele grava
 - `scripts/build-tree.js`: gera `data/tree.json` a partir dos dados do PoB2
 - `test/`: testes (`npm test`)
-- `.claude/skills/`: skills do Claude Code para configurar e manter o overlay
+- `scripts/ui-preview/`: prints de todas as abas com dados de exemplo (`npm run ui-preview`)
+- `.claude/skills/`, `CLAUDE.md`, `AGENTS.md`: instruções e skills para agentes de IA (configurar, manter e contribuir)
 
 Ideias para depois: rodar o motor de cálculo do PoB2 para medir o ganho de cada nó (como fazem os projetos `pob2-mcp`) e preço de itens via poe.ninja.
 
