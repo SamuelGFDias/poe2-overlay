@@ -40,13 +40,49 @@ function add(kind, text) {
 
 function setSending(v) {
   sending = v;
-  $('btn-send').disabled = v;
-  $('btn-send').textContent = v ? '…' : 'Enviar';
+  $('btn-send').textContent = v ? 'Pôr na fila' : 'Enviar';
+}
+
+// ---------- fila de mensagens ----------
+// Enquanto ele responde, o que você mandar espera aqui e é enviado assim que a resposta termina.
+const queue = [];
+function renderQueue() {
+  const box = $('queue');
+  box.replaceChildren();
+  queue.forEach((text, i) => {
+    const row = document.createElement('div');
+    row.className = 'queued';
+    const label = document.createElement('span');
+    label.textContent = `Na fila ${i + 1}: ${text}`;
+    const rm = document.createElement('button');
+    rm.title = 'Tirar da fila';
+    rm.setAttribute('aria-label', 'Tirar da fila');
+    const svg = icon('search');
+    svg.innerHTML = '<path d="M18 6 6 18M6 6l12 12"/>';
+    rm.appendChild(svg);
+    rm.onclick = () => {
+      queue.splice(i, 1);
+      renderQueue();
+    };
+    row.append(label, rm);
+    box.appendChild(row);
+  });
+  box.classList.toggle('hidden', !queue.length);
+}
+function clearQueue() {
+  queue.length = 0;
+  renderQueue();
 }
 
 async function sendText(text) {
   text = text.trim();
-  if (!text || sending) return;
+  if (!text) return;
+  if (sending) {
+    queue.push(text);
+    input.value = '';
+    renderQueue();
+    return;
+  }
   add('user', text);
   input.value = '';
   $('pending').classList.add('hidden');
@@ -58,6 +94,15 @@ async function sendText(text) {
   setStatus(null);
   if (!res.ok && current && !currentText) current.remove();
   setSending(false);
+  if (!res.ok && queue.length) {
+    add('sys', 'A fila parou por causa do erro acima. Remova ou mande de novo quando quiser.');
+    return;
+  }
+  if (queue.length) {
+    const next = queue.shift();
+    renderQueue();
+    sendText(next);
+  }
 }
 
 api.onDelta((d) => {
@@ -217,6 +262,7 @@ $('btn-new').onclick = async () => {
   await api.reset();
   messages.innerHTML = '';
   showPending([]);
+  clearQueue();
   $('history').classList.add('hidden');
   add('sys', 'Nova conversa.');
 };
@@ -253,6 +299,7 @@ async function openConversation(id) {
   if (!r.ok) return add('err', r.error);
   messages.innerHTML = '';
   showPending([]);
+  clearQueue();
   for (const m of r.messages) add(m.kind, m.text);
   add('sys', 'Conversa reaberta. Continue de onde parou.');
   $('history').classList.add('hidden');

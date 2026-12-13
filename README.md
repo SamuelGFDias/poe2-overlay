@@ -85,6 +85,10 @@ A última build carregada volta sozinha quando o app abre.
 
 Acima do campo de mensagem, uma linha de status com três pontinhos animados mostra o que o assistente está fazendo: "Lendo o print", "Lendo o seu personagem", "Pensando", "Olhando os notáveis perto da sua árvore", "Escrevendo a resposta". No Opus 5.5 e no Sonnet 5.5, quando o modelo escreve uma nota curta de progresso entre uma consulta e outra (o que achou e o que vai fazer), ela aparece nessa linha. O raciocínio completo continua oculto.
 
+## Fila de mensagens
+
+Enquanto o assistente responde, você pode continuar mandando mensagens (Enter ou os botões rápidos): elas entram numa fila mostrada acima do campo de mensagem e são enviadas uma por uma assim que cada resposta termina. O **X** tira uma mensagem da fila. Se uma resposta der erro, a fila para e espera você. Nova conversa ou abrir uma conversa antiga limpa a fila.
+
 ## Histórico de conversas
 
 O botão de relógio no topo mostra as conversas anteriores (as 40 mais recentes), com data, quantidade de mensagens e o personagem da época. **Abrir** volta para a conversa e você continua de onde parou; **Apagar** remove. Cada conversa é salva depois de cada resposta em `%APPDATA%\poe2-overlay\conversations`. Ao reabrir, o personagem daquela conversa volta junto; se quiser usar o personagem atualizado, carregue a build de novo.
