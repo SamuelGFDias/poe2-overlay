@@ -251,8 +251,15 @@ api.onProposal((p) => {
     const det = document.createElement('details');
     const sum = document.createElement('summary');
     sum.textContent = 'Ver mudanças';
+    // Diff com cara de código: fundo escuro, linha tirada em vermelho e linha nova em verde
     const pre = document.createElement('pre');
-    pre.textContent = p.diff.text;
+    pre.className = 'diff';
+    for (const line of p.diff.text.split('\n')) {
+      const span = document.createElement('span');
+      span.className = line.startsWith('+ ') ? 'add' : line.startsWith('- ') ? 'del' : 'note';
+      span.textContent = line;
+      pre.appendChild(span);
+    }
     det.append(sum, pre);
     card.appendChild(det);
   }
@@ -265,13 +272,22 @@ api.onProposal((p) => {
   no.textContent = 'Descartar';
   const status = document.createElement('div');
   status.className = 'hint';
+  // Depois de decidir, os botões somem (só fica o resultado e, se gravou, "Abrir pasta")
   const done = (text) => {
-    ok.disabled = no.disabled = true;
+    ok.remove();
+    no.remove();
+    card.classList.add('decided');
     status.textContent = text;
   };
   ok.onclick = async () => {
+    ok.disabled = no.disabled = true;
     const r = await api.applyProposal(p.id);
-    if (!r.ok) return done('Não gravou: ' + r.error);
+    if (!r.ok) {
+      // não gravou: mantém os botões para tentar de novo ou descartar
+      ok.disabled = no.disabled = false;
+      status.textContent = 'Não gravou: ' + r.error;
+      return;
+    }
     const tip = r.kind === 'filter' ? ' No jogo: Opções › Jogo › Loot Filter › Reload.' : ' No jogo: abra o planejador e escolha o plano na lista.';
     done(`Gravado.${r.backup ? ' A versão anterior ficou guardada nas cópias do overlay.' : ''}${tip}`);
     const open = document.createElement('button');

@@ -132,4 +132,11 @@ label input, label select { margin-top: 3px; }
 .proposal { border: 1px solid var(--gold); border-radius: 8px; padding: 8px 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; }
 .proposal-title { color: var(--gold); font-weight: 600; }
 .proposal pre { max-height: 220px; overflow: auto; font-size: 11px; white-space: pre; margin: 4px 0 0; }
+.proposal pre.diff { background: #0d0a07; border: 1px solid var(--line); border-radius: 6px; padding: 6px 0; font-family: Consolas, 'Cascadia Mono', monospace; line-height: 1.45; }
+.proposal pre.diff span { display: block; padding: 0 8px; min-width: max-content; }
+.proposal pre.diff .add { color: #9fdc8f; background: rgba(60, 140, 60, .18); }
+.proposal pre.diff .del { color: #f09a8c; background: rgba(170, 60, 50, .2); }
+.proposal pre.diff .note { color: var(--muted); font-style: italic; }
+.proposal.decided { border-color: var(--line); }
+.proposal .row:empty { display: none; }
 .proposal .row { display: flex; gap: 6px; }
