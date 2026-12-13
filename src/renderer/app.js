@@ -347,9 +347,12 @@ const el = (tag, cls, text) => {
   if (text !== undefined) e.textContent = text;
   return e;
 };
+let lastInfo = null;
 function showChar(info) {
+  lastInfo = info;
   const cls = `${info.className}${info.ascendancy ? ' · ' + info.ascendancy : ''}`;
-  if (info.name) charName = info.name;
+  // O PoB2 chama de "Unnamed build" a build sem nome: aí vale o nome do personagem importado
+  if (info.name && !/^Unnamed build$/i.test(info.name)) charName = info.name;
   const name = charName || info.className;
   const res = info.resists || null;
   const weak = res ? RES_INFO.slice(0, 3).filter(([k]) => res[k] < RES_LOW).sort((a, b) => res[a[0]] - res[b[0]])[0] : null;
@@ -528,6 +531,7 @@ async function importCharacter(name) {
   setPobWorking(false);
   if (r.ok) {
     charName = name;
+    if (lastInfo) showChar(lastInfo);
     showView('chat');
     add('sys', `${name} importado pelo PoB2 e carregado. Ele vai junto com a próxima mensagem.`);
   } else add('err', r.error);
