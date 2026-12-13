@@ -111,6 +111,10 @@ Os valores por ato vêm do PoB2 0.25.0. Se a GGG mudar, dá para pôr outro núm
 - Sugere os próximos pontos da árvore usando a árvore real do PoE2: acha notáveis e keystones perto da sua árvore, conta os pontos e mostra o caminho nó por nó.
 - Procura nós por nome ou status ("energy shield", "minion", "Eldritch Battery").
 
+## Copiar respostas e prompts
+
+Cada resposta tem um botão **Copiar** no canto de baixo, que copia o texto inteiro como o assistente escreveu. Cada bloco de código ou de prompt tem o seu próprio **Copiar**, que copia só o que está dentro do bloco. Para pedir um prompt pronto (por exemplo, para mandar ao Claude Code), é só pedir: o assistente põe o prompt num bloco separado.
+
 ## O que aparece enquanto ele responde
 
 Acima do campo de mensagem, uma linha de status com três pontinhos animados mostra o que o assistente está fazendo: "Lendo o print", "Lendo o seu personagem", "Pensando", "Olhando os notáveis perto da sua árvore", "Escrevendo a resposta". No Opus 5.5 e no Sonnet 5.5, quando o modelo escreve uma nota curta de progresso entre uma consulta e outra (o que achou e o que vai fazer), ela aparece nessa linha. O raciocínio completo continua oculto.

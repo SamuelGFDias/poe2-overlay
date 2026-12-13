@@ -12,6 +12,8 @@ let sending = false;
 const ICONS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
   sword: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
 };
 function icon(name, cls = 'icon sm') {
   const ns = 'http://www.w3.org/2000/svg';
@@ -48,10 +50,43 @@ $('btn-bottom').onclick = () => {
   input.focus();
 };
 
+// ---------- copiar ----------
+// Cada resposta tem "Copiar" (o texto inteiro, como o Claude escreveu) e cada bloco de código/prompt tem o seu
+// (só o que está dentro do bloco). A cópia passa pelo processo principal (área de transferência do Electron).
+function copyButton(label, getText, cls) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'copy ' + cls;
+  b.title = label;
+  b.append(icon('copy'), ' Copiar');
+  b.onclick = (e) => {
+    e.stopPropagation();
+    api.copyText(getText());
+    b.replaceChildren(icon('check'), ' Copiado');
+    clearTimeout(b._t);
+    b._t = setTimeout(() => b.replaceChildren(icon('copy'), ' Copiar'), 1500);
+  };
+  return b;
+}
+function renderBot(el, text) {
+  el.innerHTML = render(text);
+  el._raw = text;
+  for (const pre of el.querySelectorAll('pre')) {
+    const code = pre.querySelector('code') || pre;
+    pre.appendChild(copyButton('Copiar só este bloco', () => code.textContent, 'copy-block'));
+  }
+  if (text) {
+    const bar = document.createElement('div');
+    bar.className = 'msg-actions';
+    bar.appendChild(copyButton('Copiar a resposta inteira', () => el._raw, 'copy-msg'));
+    el.appendChild(bar);
+  }
+}
+
 function add(kind, text) {
   const el = document.createElement('div');
   el.className = 'msg ' + kind;
-  if (kind === 'bot') el.innerHTML = render(text);
+  if (kind === 'bot') renderBot(el, text);
   else el.textContent = text;
   messages.appendChild(el);
   scrollToEnd(kind === 'user');
@@ -128,7 +163,7 @@ async function sendText(text) {
 api.onDelta((d) => {
   if (!current) current = add('bot', '');
   currentText += d;
-  current.innerHTML = render(currentText);
+  renderBot(current, currentText);
   scrollToEnd();
 });
 const TOOL_LABEL = {

@@ -9,6 +9,7 @@ const on = (channel) => (cb) => {
 
 contextBridge.exposeInMainWorld('overlay', {
   send: (text) => ipcRenderer.invoke('chat:send', text),
+  copyText: (text) => ipcRenderer.send('clipboard:write', String(text)),
   reset: () => ipcRenderer.invoke('chat:reset'),
   prepareVoice: () => ipcRenderer.invoke('voice:prepare'),
   transcribe: (samples) => ipcRenderer.invoke('voice:transcribe', samples),

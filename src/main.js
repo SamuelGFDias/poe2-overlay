@@ -587,6 +587,8 @@ ipcMain.handle('settings:set', async (_e, s) => {
   await applyConfig();
   return { ok: true };
 });
+// Botões de copiar do chat (mensagem inteira ou um bloco de prompt/código)
+ipcMain.on('clipboard:write', (_e, text) => clipboard.writeText(String(text).slice(0, 200000)));
 ipcMain.on('overlay:hide', hideOverlay);
 // O X do topo esconde na área de notificação; sair de verdade é pelo menu do ícone
 ipcMain.on('app:quit', () => {

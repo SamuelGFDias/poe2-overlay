@@ -112,3 +112,11 @@ label input, label select { margin-top: 3px; }
 #chars .chars-head { display: flex; gap: 6px; align-items: center; }
 #chars .chars-head .hint { flex: 1; }
 #chars-list { max-height: 180px; overflow-y: auto; }
+
+/* Botões de copiar nas respostas */
+.msg.bot pre { position: relative; }
+.copy { font-family: inherit; background: transparent; border: 1px solid var(--line); color: var(--muted); font-size: 11px; padding: 1px 6px; border-radius: 5px; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
+.copy:hover { color: var(--gold); border-color: var(--gold); }
+.copy .icon { width: 11px; height: 11px; vertical-align: -1px; }
+.copy-block { position: absolute; top: 4px; right: 4px; background: var(--panel); opacity: 0.85; }
+.msg-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
