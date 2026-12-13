@@ -145,11 +145,30 @@ function send(channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
 }
 
+// Em tela cheia exclusiva o Windows minimiza o jogo quando outra janela pega o foco.
+function gameInExclusiveFullscreen() {
+  try {
+    const ini = fs.readFileSync(path.join(app.getPath('documents'), 'My Games', 'Path of Exile 2', 'poe2_production_Config.ini'), 'utf8');
+    return /^\s*fullscreen\s*=\s*true\s*$/im.test(ini) && !/^\s*borderless_windowed_fullscreen\s*=\s*true\s*$/im.test(ini);
+  } catch {
+    return false;
+  }
+}
+let warnedFullscreen = false;
+function warnIfExclusiveFullscreen() {
+  if (warnedFullscreen || !gameInExclusiveFullscreen()) return;
+  warnedFullscreen = true;
+  send('chat:error',
+    'O Path of Exile 2 está em tela cheia exclusiva, por isso ele minimiza quando o overlay aparece. ' +
+    'No jogo: Opções › Gráficos › Modo de exibição: Tela cheia em janela (Windowed Fullscreen).');
+}
+
 function showOverlay() {
   if (authPending) return; // espera o 1Password terminar
   win.show();
   win.focus();
   send('overlay:shown', { clipboardBuild: !!pob.detectSource(clipboard.readText()) });
+  warnIfExclusiveFullscreen();
 }
 function hideOverlay() {
   win.hide();
@@ -200,7 +219,10 @@ function watchGame() {
     if (running && !gameRunning) {
       // Espera o jogo abrir a janela e mostra sem tirar o foco dele
       setTimeout(() => {
-        if (gameRunning && win && !win.isVisible() && !authPending) win.showInactive();
+        if (gameRunning && win && !win.isVisible() && !authPending) {
+          win.showInactive();
+          warnIfExclusiveFullscreen();
+        }
       }, 8000);
     } else if (!running && gameRunning && win && win.isVisible()) {
       hideOverlay();
