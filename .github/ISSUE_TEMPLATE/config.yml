@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Reportar falha de segurança (privado)
+    url: https://github.com/SamuelGFDias/poe2-overlay/security/advisories/new
+    about: Não abra issue pública para vulnerabilidades.
