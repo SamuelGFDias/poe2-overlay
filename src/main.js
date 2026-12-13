@@ -360,7 +360,18 @@ ipcMain.handle('build:fromPob', async () => {
 });
 ipcMain.handle('build:fromClipboard', async () => {
   try {
-    return { ok: true, info: await loadBuild(clipboard.readText()) };
+    const copied = clipboard.readText();
+    // Campo vazio e o que está copiado não é build (ex.: uma resposta copiada do chat): não tratar como código errado
+    if (!pob.detectSource(copied)) {
+      return {
+        ok: false,
+        error:
+          'O campo está vazio e o que está copiado não é uma build. Para trocar o personagem, copie o código no PoB2 ' +
+          '(Import/Export Build › Generate › Copy) ou use "Do PoB2".' +
+          (assistant.character ? ' O personagem atual continua carregado.' : ''),
+      };
+    }
+    return { ok: true, info: await loadBuild(copied) };
   } catch (e) {
     return { ok: false, error: e.message };
   }
