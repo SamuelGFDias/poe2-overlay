@@ -323,7 +323,7 @@ ipcMain.handle('chat:send', async (_e, text) => {
     await keyReady; // espera o 1Password na primeira mensagem
     await assistant.send(String(text), {
       text: (d) => send('chat:delta', d),
-      tool: (name, input) => send('chat:tool', { name, input }),
+      tool: (name, input, detail) => send('chat:tool', { name, input, detail }),
       done: () => send('chat:done'),
       status: (t) => send('chat:status', t),
     });

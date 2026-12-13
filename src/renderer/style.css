@@ -68,6 +68,13 @@ label input, label select { margin-top: 3px; }
 .msg.bot tbody tr:nth-child(even) td { background: rgba(255, 255, 255, .025); }
 .msg.bot code { background: #120e0a; padding: 0 4px; border-radius: 3px; }
 .tool { color: var(--muted); font-size: 12px; font-style: italic; }
+.tool summary { cursor: pointer; list-style: none; }
+.tool summary::-webkit-details-marker { display: none; }
+.tool:not(.single) summary::after { content: ' ▸'; }
+.tool[open]:not(.single) summary::after { content: ' ▾'; }
+.tool.single summary { cursor: default; pointer-events: none; }
+.tool ul { margin: 2px 0 4px 18px; padding: 0; }
+.tool li { margin: 1px 0; }
 #status { display: flex; align-items: center; gap: 8px; padding: 4px 12px; color: var(--gold); font-size: 12px; font-style: italic; }
 #status-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dots { display: inline-flex; gap: 3px; flex: none; }

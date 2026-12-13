@@ -301,6 +301,40 @@ const TOOLS = [
 ];
 
 // Frases curtas da linha de status enquanto cada ferramenta roda
+// Detalhe curto de cada chamada, para o chat mostrar o que foi consultado (agrupado quando há várias seguidas)
+function toolDetail(name, input) {
+  const i = input && typeof input === 'object' ? input : {};
+  const nodeName = (id) => {
+    try {
+      return treeApi.describe(id).name || `nó ${id}`;
+    } catch {
+      return `nó ${id}`;
+    }
+  };
+  const list = (arr, f = String) => {
+    const a = (Array.isArray(arr) ? arr : []).map(f);
+    return a.length > 3 ? a.slice(0, 3).join(', ') + ` e mais ${a.length - 3}` : a.join(', ');
+  };
+  switch (name) {
+    case 'dados_filtro':
+      return [i.busca, i.classe].filter(Boolean).join(' em ') || i.tipo || '';
+    case 'caminho_ate_no':
+      return Number.isInteger(i.node_id) ? nodeName(i.node_id) : '';
+    case 'detalhes_dos_nos':
+      return list(i.node_ids, nodeName);
+    case 'traduzir_nomes':
+      return list(i.nomes);
+    case 'buscar_passivas':
+      return i.consulta || '';
+    case 'notaveis_proximos':
+      return i.filtro || '';
+    case 'ler_guia':
+      return i.guia || '';
+    default:
+      return i.nome || i.texto || '';
+  }
+}
+
 const TOOL_STATUS = {
   notaveis_proximos: 'Olhando os notáveis perto da sua árvore',
   buscar_passivas: 'Procurando na árvore de passivas',
@@ -682,7 +716,7 @@ class Assistant {
       if (message.stop_reason !== 'tool_use' || !toolUses.length) break;
 
       const results = toolUses.map((tu) => {
-        events.tool(tu.name, tu.input);
+        events.tool(tu.name, tu.input, toolDetail(tu.name, tu.input));
         status(TOOL_STATUS[tu.name] || 'Consultando');
         try {
           const input = tu.input && typeof tu.input === 'object' ? tu.input : JSON.parse(String(tu.input || '{}'));

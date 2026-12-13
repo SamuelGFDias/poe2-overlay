@@ -141,7 +141,8 @@ async function sendText(text) {
   add('user', text);
   input.value = '';
   $('pending').classList.add('hidden');
-  current = null; // a bolha da resposta aparece com o primeiro texto; até lá, a linha de status mostra o que está acontecendo
+  current = null;
+  toolGroup = null; // a bolha da resposta aparece com o primeiro texto; até lá, a linha de status mostra o que está acontecendo
   currentText = '';
   setStatus('Enviando');
   setSending(true);
@@ -164,7 +165,10 @@ api.onDelta((d) => {
   currentText += d;
   // só espaço/quebra de linha antes de uma ferramenta não vira bolha (senão sobra uma caixa vazia com "Copiar")
   if (!currentText.trim()) return;
-  if (!current) current = add('bot', '');
+  if (!current) {
+    current = add('bot', '');
+    toolGroup = null; // texto novo encerra o grupo de consultas
+  }
   renderBot(current, currentText);
   scrollToEnd();
 });
@@ -187,13 +191,37 @@ const TOOL_LABEL = {
   propor_plano_arvore: 'montando o plano da árvore',
 };
 const KB_TOOLS = ['lembrar_preferencia', 'esquecer_preferencia', 'salvar_skill', 'usar_skill', 'definir_nivel'];
-api.onTool(({ name, input }) => {
-  const extra = input && (input.filtro || input.consulta || input.nome) ? ` (“${input.filtro || input.consulta || input.nome}”)` : '';
+// Consultas seguidas (sem texto entre elas) ficam num grupo só: uma linha de resumo, com a lista ao clicar.
+let toolGroup = null;
+function renderToolGroup(g) {
+  const counts = new Map();
+  for (const c of g._calls) counts.set(c.label, (counts.get(c.label) || 0) + 1);
+  const parts = [...counts].map(([label, k]) => (k > 1 ? `${label} (${k}×)` : label));
+  const only = g._calls.length === 1 && g._calls[0].detail ? ` (“${g._calls[0].detail}”)` : '';
+  g._summary.replaceChildren(icon('search'), ' ' + parts.join(' · ') + only + (g._calls.length > 1 ? '' : '…'));
+  g._list.replaceChildren(
+    ...g._calls.map((c) => {
+      const li = document.createElement('li');
+      li.textContent = c.detail ? `${c.label}: ${c.detail}` : c.label;
+      return li;
+    })
+  );
+  g.classList.toggle('single', g._calls.length === 1);
+}
+api.onTool(({ name, detail }) => {
   if (KB_TOOLS.includes(name)) kbDirty = true;
-  const t = document.createElement('div');
-  t.className = 'tool';
-  t.append(icon('search'), ' ' + (TOOL_LABEL[name] || name) + extra + '…');
-  (current || messages).appendChild(t);
+  if (!toolGroup) {
+    toolGroup = document.createElement('details');
+    toolGroup.className = 'tool';
+    toolGroup._summary = document.createElement('summary');
+    toolGroup._list = document.createElement('ul');
+    toolGroup._calls = [];
+    toolGroup.append(toolGroup._summary, toolGroup._list);
+    (current || messages).appendChild(toolGroup);
+  }
+  toolGroup._calls.push({ label: TOOL_LABEL[name] || name, detail: detail || '' });
+  renderToolGroup(toolGroup);
+  scrollToEnd();
   // nova bolha para o texto depois da ferramenta
   current = null;
   currentText = '';
@@ -259,7 +287,8 @@ api.onProposal((p) => {
   row.append(ok, no);
   card.append(row, status);
   messages.appendChild(card);
-  current = null; // o texto seguinte vem numa bolha nova, depois do cartão
+  current = null;
+  toolGroup = null; // o texto seguinte vem numa bolha nova, depois do cartão
   currentText = '';
   scrollToEnd();
 });
@@ -272,12 +301,14 @@ api.onChatStatus((t) => setStatus(t));
 api.onDone(() => {
   setStatus(null);
   current = null;
+  toolGroup = null;
   if (kbDirty) refreshKnowledge();
 });
 api.onError((msg) => {
   setStatus(null);
   add('err', msg);
   current = null;
+  toolGroup = null;
   setSending(false);
 });
 
