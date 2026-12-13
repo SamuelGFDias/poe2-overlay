@@ -48,14 +48,15 @@ label input, label select { margin-top: 3px; }
 #composer textarea { resize: none; }
 .quick { display: flex; gap: 6px; padding: 4px 12px 10px; flex-wrap: wrap; }
 .quick button { font-size: 12px; padding: 3px 8px; background: transparent; }
+#history { max-height: 55%; overflow-y: auto; }
 .kb { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; max-height: 260px; overflow-y: auto; }
 .kb-title { color: var(--gold); margin-top: 6px; }
-.kb ul { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.kb li { display: flex; gap: 6px; align-items: flex-start; background: #120e0a; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
-.kb li .txt { flex: 1; }
-.kb li .txt small { display: block; color: var(--muted); }
-.kb li.active { border-color: var(--gold); }
-.kb li button { font-size: 12px; padding: 1px 6px; background: transparent; }
-.kb .empty { color: var(--muted); font-size: 12px; border: none; background: transparent; padding: 0; }
+.kb ul, ul.list { list-style: none; margin: 4px 0 6px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.kb li, ul.list li { display: flex; gap: 6px; align-items: flex-start; background: #120e0a; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.kb li .txt, ul.list li .txt { flex: 1; }
+.kb li .txt small, ul.list li .txt small { display: block; color: var(--muted); }
+.kb li.active, ul.list li.active { border-color: var(--gold); }
+.kb li button, ul.list li button { font-size: 12px; padding: 1px 6px; background: transparent; }
+.kb .empty, ul.list .empty { color: var(--muted); font-size: 12px; border: none; background: transparent; padding: 0; }
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }

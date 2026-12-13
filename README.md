@@ -81,6 +81,10 @@ A última build carregada volta sozinha quando o app abre.
 - Sugere os próximos pontos da árvore usando a árvore real do PoE2: acha notáveis e keystones perto da sua árvore, conta os pontos e mostra o caminho nó por nó.
 - Procura nós por nome ou status ("energy shield", "minion", "Eldritch Battery").
 
+## Histórico de conversas
+
+O botão de relógio no topo mostra as conversas anteriores (as 40 mais recentes), com data, quantidade de mensagens e o personagem da época. **Abrir** volta para a conversa e você continua de onde parou; **Apagar** remove. Cada conversa é salva depois de cada resposta em `%APPDATA%\poe2-overlay\conversations`. Ao reabrir, o personagem daquela conversa volta junto; se quiser usar o personagem atualizado, carregue a build de novo.
+
 ## Memória e skills de build
 
 O assistente aprende o seu jeito de jogar e guarda isso no seu PC (`%APPDATA%\poe2-overlay\knowledge.json`), valendo em todas as conversas:
@@ -124,6 +128,7 @@ npm run build-tree
 - `src/pob.js`: leitura de builds do Path of Building 2
 - `src/tree.js`: consultas na árvore (notáveis próximos, busca, caminho)
 - `src/knowledge.js`: memória e skills de build do jogador
+- `src/conversations.js`: histórico de conversas salvo no PC
 - `src/pobFolder.js`: leitura das builds salvas pelo Path of Building 2 instalado
 - `scripts/build-tree.js`: gera `data/tree.json` a partir dos dados do PoB2
 - `test/`: testes (`npm test`)

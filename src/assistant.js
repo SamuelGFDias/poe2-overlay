@@ -2,6 +2,7 @@
 'use strict';
 const Anthropic = require('@anthropic-ai/sdk');
 const treeApi = require('./tree');
+const { newId } = require('./conversations');
 
 const SYSTEM = `Você é um assistente de builds de Path of Exile 2 que roda num overlay por cima do jogo.
 O jogador conversa com você em português do Brasil enquanto joga. Responda em português, direto e prático:
@@ -168,6 +169,7 @@ function characterBlock(ch) {
 class Assistant {
   constructor() {
     this.history = [];
+    this.conversationId = newId();
     this.character = null;
     this.pendingCharacter = false;
     this.pendingImages = [];
@@ -201,9 +203,25 @@ class Assistant {
 
   reset() {
     this.history = [];
+    this.conversationId = newId();
     this.pendingCharacter = !!this.character;
     this.pendingImages = [];
     this.knowledgeSeen = -1;
+  }
+
+  /** Dados para salvar a conversa atual no histórico. */
+  snapshot() {
+    return { id: this.conversationId, history: this.history, character: this.character, model: this.model };
+  }
+
+  /** Volta para uma conversa salva e continua dela. */
+  loadConversation(conv) {
+    this.conversationId = conv.id;
+    this.history = Array.isArray(conv.history) ? conv.history : [];
+    this.character = conv.character || null;
+    this.pendingCharacter = false; // o personagem já está no histórico da conversa
+    this.pendingImages = [];
+    this.knowledgeSeen = -1; // reenvia memória e skill ativa na próxima mensagem
   }
 
   runTool(name, input) {

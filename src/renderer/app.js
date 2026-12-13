@@ -171,7 +171,53 @@ $('btn-quit').onclick = () => api.quit();
 $('btn-new').onclick = async () => {
   await api.reset();
   messages.innerHTML = '';
+  $('history').classList.add('hidden');
   add('sys', 'Nova conversa.');
+};
+
+// ---------- histórico de conversas ----------
+function showHistory({ items, current }) {
+  const list = $('history-list');
+  list.replaceChildren();
+  for (const c of items) {
+    const when = new Date(c.updated).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    const sub = [when, `${c.messages} mensagens`, c.character].filter(Boolean).join(' · ');
+    const isCurrent = c.id === current;
+    list.appendChild(
+      kbItem(c.title + (isCurrent ? ' (atual)' : ''), sub, [
+        ['Abrir', () => openConversation(c.id)],
+        ['Apagar', async () => {
+          if (!confirm(`Apagar a conversa "${c.title}"?`)) return;
+          const r = await api.removeConversation(c.id);
+          if (!r.ok) return add('err', r.error);
+          if (isCurrent) {
+            messages.innerHTML = '';
+            add('sys', 'Conversa apagada. Nova conversa.');
+          }
+          showHistory(r);
+        }],
+      ], isCurrent)
+    );
+  }
+  if (!items.length) list.appendChild(emptyItem('Nenhuma conversa salva ainda. Elas aparecem aqui depois da primeira resposta.'));
+}
+async function openConversation(id) {
+  if (sending) return add('err', 'Espere a resposta atual terminar.');
+  const r = await api.openConversation(id);
+  if (!r.ok) return add('err', r.error);
+  messages.innerHTML = '';
+  for (const m of r.messages) add(m.kind, m.text);
+  add('sys', 'Conversa reaberta. Continue de onde parou.');
+  $('history').classList.add('hidden');
+}
+$('btn-history').onclick = async () => {
+  const panel = $('history');
+  panel.classList.toggle('hidden');
+  if (!panel.classList.contains('hidden')) {
+    $('settings').classList.add('hidden');
+    const r = await api.listConversations();
+    if (r.ok) showHistory(r);
+  }
 };
 $('btn-shot').onclick = async () => {
   const r = await api.screenshot();
@@ -252,6 +298,7 @@ async function refreshSettings() {
 }
 $('btn-settings').onclick = () => {
   $('settings').classList.toggle('hidden');
+  $('history').classList.add('hidden');
   refreshSettings();
   refreshKnowledge();
 };

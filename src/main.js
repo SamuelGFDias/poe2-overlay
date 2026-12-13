@@ -6,6 +6,7 @@ const { execFile } = require('child_process');
 const path = require('path');
 const { Assistant } = require('./assistant');
 const { Knowledge } = require('./knowledge');
+const { ConversationStore, toDisplay } = require('./conversations');
 const pob = require('./pob');
 const pobFolder = require('./pobFolder');
 
@@ -15,6 +16,7 @@ const HOTKEY_SCREENSHOT = ['Control+Shift+S', 'Control+Alt+S', 'Control+Shift+F2
 
 const assistant = new Assistant();
 let knowledge = null; // memória e skills do jogador (userData/knowledge.json)
+let conversations = null; // histórico de conversas (userData/conversations)
 let win = null;
 let busy = false;
 
@@ -316,6 +318,7 @@ ipcMain.handle('chat:send', async (_e, text) => {
       tool: (name, input) => send('chat:tool', { name, input }),
       done: () => send('chat:done'),
     });
+    saveConversation();
     return { ok: true };
   } catch (e) {
     const msg =
@@ -361,6 +364,47 @@ ipcMain.handle('screenshot', async () => {
     return { ok: false, error: e.message };
   }
 });
+// ---------- histórico de conversas ----------
+function saveConversation() {
+  try {
+    conversations.save(assistant.snapshot());
+  } catch (e) {
+    console.error('salvar conversa', e.message);
+  }
+}
+function characterInfo(ch) {
+  return {
+    className: ch.className,
+    ascendancy: ch.ascendancy,
+    level: ch.level,
+    life: ch.stats.Life,
+    es: ch.stats.EnergyShield,
+    dps: ch.stats.CombinedDPS || ch.stats.TotalDPS,
+    nodes: ch.nodes.length,
+  };
+}
+ipcMain.handle('history:list', () => ({ ok: true, items: conversations.list(), current: assistant.conversationId }));
+ipcMain.handle('history:open', (_e, id) => {
+  if (busy) return { ok: false, error: 'Espere a resposta atual terminar.' };
+  try {
+    const conv = conversations.load(String(id));
+    assistant.loadConversation(conv);
+    if (conv.character) send('build:loaded', characterInfo(conv.character));
+    return { ok: true, title: conv.title, messages: toDisplay(conv.history) };
+  } catch (e) {
+    return { ok: false, error: `Não consegui abrir a conversa: ${e.message}` };
+  }
+});
+ipcMain.handle('history:remove', (_e, id) => {
+  try {
+    conversations.remove(String(id));
+    if (String(id) === assistant.conversationId) assistant.reset();
+    return { ok: true, items: conversations.list(), current: assistant.conversationId };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+
 // ---------- memória e skills ----------
 const knowledgeReply = (fn) => async (_e, arg) => {
   try {
@@ -417,6 +461,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', () => win && showOverlay());
   app.whenReady().then(async () => {
     knowledge = new Knowledge(path.join(app.getPath('userData'), 'knowledge.json'));
+    conversations = new ConversationStore(path.join(app.getPath('userData'), 'conversations'));
     assistant.setKnowledge(knowledge);
     createWindow();
     keyReady = applyConfig();

@@ -210,3 +210,56 @@ test('PoB2 instalado: acha a pasta de builds e a build mais recente', () => {
   fs.writeFileSync(path.join(docs, 'Path of Building (PoE2)', 'Settings.xml'), `<PathOfBuilding2><Misc buildPath="${custom}"/></PathOfBuilding2>`);
   assert.strictEqual(pobFolder.buildsDir(docs), custom);
 });
+
+test('histórico: salva, lista, reabre e continua a conversa', async () => {
+  const os = require('os');
+  const fs = require('fs');
+  const path = require('path');
+  const { ConversationStore, toDisplay } = require('../src/conversations');
+  const { Assistant } = require('../src/assistant');
+  const store = new ConversationStore(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'conv-')), 'conversations'));
+  const sent = [];
+  const fakeClient = (replies) => ({
+    beta: { messages: { stream: (p) => { sent.push(JSON.parse(JSON.stringify(p.messages))); const m = replies.shift(); return { on() {}, finalMessage: async () => m }; } } },
+  });
+  const ev = { text() {}, tool() {}, done() {} };
+
+  const a = new Assistant();
+  a.client = fakeClient([
+    { content: [{ type: 'tool_use', id: 't1', name: 'buscar_passivas', input: { consulta: 'life' } }], stop_reason: 'tool_use' },
+    { content: [{ type: 'text', text: 'Pegue mais vida.' }], stop_reason: 'end_turn' },
+  ]);
+  a.setCharacter({ className: 'Witch', ascendancy: 'Infernalist', level: 40, stats: {}, nodes: [], skillGroups: [], equipment: {}, treeVersion: '1_0' });
+  await a.send('Como aumento minha vida?', ev);
+  const firstId = a.conversationId;
+  store.save(a.snapshot());
+
+  a.reset();
+  assert.notStrictEqual(a.conversationId, firstId);
+
+  const list = store.list();
+  assert.strictEqual(list.length, 1);
+  assert.strictEqual(list[0].title, 'Como aumento minha vida?');
+  assert.strictEqual(list[0].character, 'Witch / Infernalist 40');
+  const conv = store.load(firstId);
+  assert.deepStrictEqual(toDisplay(conv.history), [
+    { kind: 'user', text: 'Como aumento minha vida?' },
+    { kind: 'bot', text: 'Pegue mais vida.' },
+  ]);
+
+  // Reabre e continua: o histórico antigo vai inteiro, sem reenviar o personagem
+  const b = new Assistant();
+  b.client = fakeClient([{ content: [{ type: 'text', text: 'Continuando.' }], stop_reason: 'end_turn' }]);
+  const before = JSON.parse(JSON.stringify(conv.history));
+  b.loadConversation(conv);
+  await b.send('E resistência?', ev);
+  const last = sent[sent.length - 1];
+  assert.strictEqual(last.length, before.length + 1);
+  assert.deepStrictEqual(last.slice(0, before.length), before);
+  assert.ok(!JSON.stringify(last[last.length - 1]).includes('[PERSONAGEM ATUAL]'));
+  assert.strictEqual(b.conversationId, firstId);
+
+  store.remove(firstId);
+  assert.strictEqual(store.list().length, 0);
+  assert.throws(() => store.load('../x'), /inválida/);
+});
