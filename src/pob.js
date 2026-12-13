@@ -35,16 +35,33 @@ async function fetchText(url) {
   return (await res.text()).trim();
 }
 
-/** Recebe o texto colado e devolve o XML da build. */
-async function loadXml(text) {
-  const src = detectSource(text);
-  if (/poe2?\.ninja\/(?:pt-br\/)?poe2\/(?:builds\/[^/]+\/character|profile)\//i.test(String(text))) {
-    throw new Error(
-      'Esse é o link da página do personagem no poe.ninja. Abra essa página no navegador, copie o texto do campo ' +
-        '"Import Code for Path of Building" (Código de importação do Path of Building) e cole aqui.'
+const SCREENSHOT_TIP =
+  ' Sem código do PoB2, dá para usar o print: abra a tela do personagem no jogo (tecla C), aperte Ctrl+Shift+S e clique em "Analisar personagem".';
+
+/** Explica por que o texto colado não é uma build, sem repetir o conteúdo (pode ser qualquer coisa da área de transferência). */
+function explainUnrecognized(text) {
+  const s = String(text || '').trim();
+  if (!s) return 'O campo está vazio e não achei uma build na área de transferência. Cole o código de exportação do PoB2 ou um link do pobb.in / poe.ninja.' + SCREENSHOT_TIP;
+  if (/poe2?\.ninja\/(?:[a-z]{2}-[a-z]{2}\/)?poe2\/(?:builds\/[^/]+\/character|profile)\//i.test(s) || /^pob2:[\\/]+poeninja[\\/]+overview\b/i.test(s)) {
+    return (
+      'Esse é o link da página do personagem no poe.ninja, e ele não carrega direto. Abra essa página no navegador, copie o texto do campo ' +
+      '"Import Code for Path of Building" (Código de importação do Path of Building) e cole aqui.'
     );
   }
-  if (!src) throw new Error('Não reconheci isso como build. Cole o código de exportação do PoB2 ou um link do pobb.in / poe.ninja.');
+  const url = /^(?:https?:\/\/)?([a-z0-9.-]+\.[a-z]{2,})(?:[/?#]|$)/i.exec(s);
+  if (url) return `Esse link (${url[1].toLowerCase()}) não é de uma build. Os links aceitos são do pobb.in e do poe.ninja (poe.ninja/poe2/pob/...).` + SCREENSHOT_TIP;
+  if (s.length <= 40 && !/\s/.test(s.replace(/#\d+$/, ''))) {
+    return 'Isso parece um nome de personagem ou de conta. O overlay não consegue buscar o personagem pelo nome: a GGG só libera esses dados para apps registrados com ela. Importe o personagem no Path of Building 2 e cole o código de exportação.' + SCREENSHOT_TIP;
+  }
+  return 'Esse texto não é um código do PoB2. O código é uma sequência longa de letras e números, sem espaços (no PoB2: Import/Export Build › Generate › Copy).' + SCREENSHOT_TIP;
+}
+
+/** Recebe o texto colado e devolve o XML da build. */
+async function loadXml(text) {
+  const s = String(text || '').trim();
+  if (/^pob2:[\\/]+poeninja[\\/]+overview\b/i.test(s)) throw new Error(explainUnrecognized(s));
+  const src = detectSource(s);
+  if (!src) throw new Error(explainUnrecognized(s));
   if (src.kind === 'xml') return src.xml;
   if (src.kind === 'code') return decodeCode(src.code);
   const url = src.kind === 'pobbin' ? `https://pobb.in/${src.id}/raw` : `https://poe.ninja/poe2/pob/raw/${src.id}`;
@@ -158,4 +175,4 @@ async function loadCharacter(text) {
   return parseBuildXml(await loadXml(text));
 }
 
-module.exports = { detectSource, decodeCode, loadXml, parseBuildXml, loadCharacter };
+module.exports = { explainUnrecognized, detectSource, decodeCode, loadXml, parseBuildXml, loadCharacter };

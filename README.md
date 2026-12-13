@@ -53,6 +53,10 @@ O PoE2 não libera mais o perfil público sem login OAuth registrado na GGG, ent
 - **Página do personagem no poe.ninja** (`poe.ninja/poe2/builds/<liga>/character/<conta>/<personagem>`): o link em si não carrega, mas a página tem o campo *Import Code for Path of Building*. Copie esse código e cole no overlay. Funciona com personagens que aparecem no ranking do poe.ninja.
 - **Print da tela** (Ctrl+Shift+S): o Claude lê a imagem. Não precisa de nada instalado, mas é menos preciso.
 
+Com o campo vazio, o botão **Carregar** usa o que estiver na área de transferência. Se o que foi colado não for uma build, a mensagem de erro diz o motivo (campo vazio, nome de personagem, link de outro site, link da página do personagem no poe.ninja).
+
+**Personagem na campanha ou fora do ranking:** o poe.ninja só tem personagens do ranking da liga. Para o seu personagem atual, use o Path of Building 2 (*Import/Export Build* › importar da sua conta, que o PoB2 faz com o login dele na GGG) e cole o código exportado, ou use o print da tela.
+
 A última build carregada volta sozinha quando o app abre.
 
 ## Limitações conhecidas

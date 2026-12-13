@@ -95,6 +95,13 @@ test('link da página do personagem no poe.ninja explica onde está o código', 
   );
 });
 
+test('mensagem de erro explica o que foi colado', async () => {
+  await assert.rejects(pob.loadXml(''), /campo está vazio/);
+  await assert.rejects(pob.loadXml('Conta#1234'), /nome de personagem ou de conta/);
+  await assert.rejects(pob.loadXml('pob2://poeninja/overview/code?account=a&name=b'), /Import Code for Path of Building/);
+  await assert.rejects(pob.loadXml('https://www.youtube.com/watch?v=1'), /youtube\.com/);
+});
+
 test('árvore: notáveis próximos, busca e caminho', () => {
   const ids = witchTree();
   const near = treeApi.nearbyNotables({ allocated: ids, ascendancy: 'Infernalist', maxDist: 8 });

@@ -129,7 +129,11 @@ async function loadBuild(promise) {
     add('sys', 'Personagem carregado. Ele vai junto com a próxima mensagem.');
   } else add('err', res.error);
 }
-$('btn-load').onclick = () => loadBuild(api.loadBuild($('build-input').value));
+// Campo vazio: tenta a área de transferência (o código do PoB2 costuma estar copiado)
+$('btn-load').onclick = () => {
+  const text = $('build-input').value.trim();
+  loadBuild(text ? api.loadBuild(text) : api.loadFromClipboard());
+};
 $('build-input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') $('btn-load').click();
 });
