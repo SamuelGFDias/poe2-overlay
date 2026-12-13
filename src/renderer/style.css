@@ -55,6 +55,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 /* ---------- abas ---------- */
 .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+/* Itens da lista não encolhem: quando não cabem, a área rola */
+.scroll > * { flex-shrink: 0; }
 #nav { display: flex; border-top: 1px solid var(--line-soft); background: rgba(23, 18, 13, calc(var(--alpha) + .02)); padding: 0 4px 6px; flex: none; }
 #nav button { flex: 1; background: transparent; border: 0; border-radius: 0; border-top: 2px solid transparent; padding: 7px 0 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; color: #8a7c66; }
 #nav button .icon { width: 18px; height: 18px; }

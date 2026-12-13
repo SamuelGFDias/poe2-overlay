@@ -832,8 +832,32 @@ async function refreshKnowledge() {
   if (r.ok) showKnowledge(r.data);
 }
 
+// Provedor de IA: lista de provedores, formas de conectar (as que ainda não existem aparecem desativadas) e modelos
+function fillSelect(sel, items, value) {
+  sel.replaceChildren(
+    ...items.map((it) => {
+      const o = new Option(it.label, it.id);
+      if (it.available === false) o.disabled = true;
+      return o;
+    })
+  );
+  sel.value = value;
+}
+function showProviders(s) {
+  const list = s.providers || [];
+  const p = list.find((x) => x.id === s.provider) || list[0];
+  if (!p) return;
+  fillSelect($('set-provider'), list, p.id);
+  fillSelect($('set-auth'), p.authModes, s.authMode);
+  fillSelect($('set-model'), p.models, s.model);
+  $('model-hint').textContent = p.modelHint;
+  $('key-label').textContent = 'Chave da API do ' + p.label.replace(/ \(.*\)$/, '');
+  $('set-key').placeholder = p.keyPlaceholder || 'Cole a chave';
+}
+
 async function refreshSettings() {
   const s = await api.getSettings();
+  showProviders(s);
   $('set-model').value = s.model;
   $('set-effort').value = s.effort;
   $('set-experience').value = s.experience || '';
@@ -874,6 +898,8 @@ async function saveSetting(patch) {
   settingsSaved(r.ok, r.error);
   await refreshSettings();
 }
+$('set-provider').onchange = (e) => saveSetting({ provider: e.target.value });
+$('set-auth').onchange = (e) => saveSetting({ authMode: e.target.value });
 $('set-model').onchange = (e) => saveSetting({ model: e.target.value });
 $('set-effort').onchange = (e) => saveSetting({ effort: e.target.value });
 $('set-lang').onchange = (e) => saveSetting({ gameLanguage: e.target.value });

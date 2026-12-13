@@ -7,6 +7,14 @@ usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Provedores de IA: o chat passa por uma camada de provedores, e os Ajustes ganham a seção **Provedor de IA** (provedor, como conectar e chave). Hoje só o Claude pela chave da API; o login do Claude Code CLI está em estudo (#8).
+
+### Corrigido
+
+- Telas com muitos grupos (como Ajustes) rolam em vez de espremer o conteúdo.
+
 ## [0.1.0] - 2026-12-13
 
 Primeira versão pública.

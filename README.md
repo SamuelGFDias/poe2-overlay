@@ -144,7 +144,7 @@ Embaixo ficam cinco abas; no topo, só print, nova conversa e fechar.
 - **Personagem**: vida, ES, DPS, passivas e as resistências em barras (em vermelho abaixo de 30%), os personagens da sua conta, o botão **Do PoB2** e o campo para colar código ou link.
 - **Conhecimento**: skills de build, skills do overlay e memória.
 - **Histórico**: conversas anteriores.
-- **Ajustes**: modelo, esforço, chave da API, transparência do fundo (de 30% a 100% de opacidade, no fundo e nos cartões; o texto e os botões dourados continuam sólidos), idioma, penalidade de resistência e experiência. Cada mudança vale na hora, sem botão Salvar.
+- **Ajustes**: provedor de IA e como conectar, chave da API, modelo, esforço, transparência do fundo (de 30% a 100% de opacidade, no fundo e nos cartões; o texto e os botões dourados continuam sólidos), idioma, penalidade de resistência e experiência. Cada mudança vale na hora, sem botão Salvar.
 
 ## Como carregar o personagem
 
@@ -276,9 +276,11 @@ O assistente aprende o seu jeito de jogar e guarda isso no seu PC (`%APPDATA%\po
 
 Por dentro: a memória e a skill ativa vão para o Claude como mensagem de sistema no começo de cada conversa e quando mudam pela aba Conhecimento. O prompt fixo não muda, então o cache continua valendo. O assistente tem as ferramentas `lembrar_preferencia`, `esquecer_preferencia`, `salvar_skill` e `usar_skill`. Chaves, senhas e dados pessoais não devem ir para a memória.
 
-## Custos e modelo
+## Provedor, custos e modelo
 
-Cada mensagem usa a API da Anthropic e é cobrada por uso. Na aba **Ajustes** dá para escolher o modelo e o esforço:
+Na aba **Ajustes** › **Provedor de IA** você escolhe quem responde no chat e como conectar. Hoje o único provedor é o **Claude (Anthropic)**, pela **chave da API**; o app já tem a estrutura para outros provedores e outras formas de conectar (o login do Claude Code está em estudo na [issue #8](https://github.com/SamuelGFDias/poe2-overlay/issues/8)).
+
+Cada mensagem usa a API da Anthropic e é cobrada por uso. Em **Ajustes** › **Assistente** dá para escolher o modelo e o esforço:
 
 - **Opus 5.5** (padrão): a melhor análise.
 - **Sonnet 5.5**: mais barato.
@@ -309,7 +311,8 @@ npm run build-tree
 ## Estrutura
 
 - `src/main.js`: janela, atalhos, configurações e print da tela
-- `src/assistant.js`: conversa com o Claude e as ferramentas da árvore
+- `src/assistant.js`: conversa do chat (histórico, personagem, prints) e as ferramentas da árvore
+- `src/providers/`: provedores de IA (hoje só o Claude pela API, em `anthropic.js`); para adicionar um, siga o formato desse arquivo e registre em `index.js`
 - `src/pob.js`: leitura de builds do Path of Building 2
 - `src/tree.js`: consultas na árvore (notáveis próximos, busca, caminho)
 - `src/knowledge.js`: memória e skills de build do jogador
