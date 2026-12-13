@@ -21,6 +21,7 @@ usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ### Corrigido
 
 - Telas com muitos grupos (como Ajustes) rolam em vez de espremer o conteúdo.
+- Conversa reaberta depois de atualizar o overlay não dá mais erro 400 de bloco de pensamento de outra conversa: a API descarta esses blocos e a conversa segue (#13).
 
 ## [0.1.0] - 2026-12-13
 
