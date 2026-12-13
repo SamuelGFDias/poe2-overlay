@@ -88,6 +88,10 @@ label input, label select { margin-top: 3px; }
 #pending .thumb button .icon { width: 12px; height: 12px; }
 #composer { display: flex; gap: 6px; padding: 8px 12px 4px; }
 #composer textarea { resize: none; }
+#btn-mic { display: flex; align-items: center; justify-content: center; padding: 0 10px; }
+#btn-mic.rec { background: #6b1d1d; border-color: #c0392b; color: #fff; animation: rec 1.2s infinite ease-in-out; }
+#btn-mic.busy { opacity: .6; }
+@keyframes rec { 50% { box-shadow: 0 0 0 4px rgba(192, 57, 43, .35); } }
 .quick { display: flex; gap: 6px; padding: 4px 12px 10px; flex-wrap: wrap; }
 .quick button { font-size: 12px; padding: 3px 8px; background: transparent; }
 #history { max-height: 55%; overflow-y: auto; }

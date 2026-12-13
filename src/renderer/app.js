@@ -450,3 +450,77 @@ api.onHotkeys(({ toggle, screenshot }) => {
   const s = await refreshSettings();
   if (!s.hasKey) $('settings').classList.remove('hidden');
 })();
+
+// ---------- voz para texto (Whisper no seu PC) ----------
+// Clique no microfone para gravar e de novo para parar. O texto entra no campo para você revisar e enviar.
+const voice = { stream: null, ctx: null, node: null, chunks: [], timer: null, busy: false, ready: false };
+const MAX_REC_S = 90;
+const micBtn = $('btn-mic');
+
+function setMic(state) {
+  micBtn.classList.toggle('rec', state === 'rec');
+  micBtn.classList.toggle('busy', state === 'busy');
+  micBtn.setAttribute('aria-pressed', state === 'rec' ? 'true' : 'false');
+  micBtn.title = state === 'rec' ? 'Gravando: clique para parar' : 'Falar (clique para gravar, clique de novo para parar)';
+}
+
+api.onVoiceProgress(({ loaded, total }) => {
+  if (voice.ready || sending) return;
+  const pct = Math.min(100, Math.floor((loaded / total) * 100));
+  setStatus(`Baixando o modelo de voz, só na primeira vez (${pct}% de ${Math.round(total / 1e6)} MB)`);
+});
+
+async function startRecording() {
+  try {
+    voice.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    add('err', 'Não consegui usar o microfone. Confira em Configurações do Windows > Privacidade > Microfone se apps da área de trabalho podem usar o microfone. (' + e.message + ')');
+    return;
+  }
+  voice.ctx = new AudioContext({ sampleRate: 16000 }); // o Whisper espera 16 kHz mono
+  const src = voice.ctx.createMediaStreamSource(voice.stream);
+  voice.node = voice.ctx.createScriptProcessor(4096, 1, 1);
+  voice.chunks = [];
+  voice.node.onaudioprocess = (e) => voice.chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  src.connect(voice.node);
+  voice.node.connect(voice.ctx.destination);
+  voice.timer = setTimeout(stopRecording, MAX_REC_S * 1000);
+  setMic('rec');
+  if (!sending) setStatus('Ouvindo… clique no microfone para parar');
+  if (!voice.ready) api.prepareVoice(); // começa a carregar o modelo enquanto você fala
+}
+
+async function stopRecording() {
+  clearTimeout(voice.timer);
+  if (voice.node) voice.node.disconnect();
+  if (voice.stream) voice.stream.getTracks().forEach((t) => t.stop());
+  if (voice.ctx) await voice.ctx.close();
+  voice.stream = voice.ctx = voice.node = null;
+  const total = voice.chunks.reduce((n, c) => n + c.length, 0);
+  const samples = new Float32Array(total);
+  let off = 0;
+  for (const c of voice.chunks) {
+    samples.set(c, off);
+    off += c.length;
+  }
+  voice.chunks = [];
+  voice.busy = true;
+  setMic('busy');
+  if (!sending) setStatus(voice.ready ? 'Transcrevendo a sua fala' : 'Preparando o reconhecimento de voz');
+  const r = await api.transcribe(samples);
+  voice.busy = false;
+  voice.ready = voice.ready || r.ok;
+  setMic('idle');
+  if (!sending) setStatus(null);
+  if (!r.ok) return add('err', r.error);
+  if (!r.text) return add('sys', 'Não ouvi nada. Fale um pouco mais perto do microfone e tente de novo.');
+  input.value = input.value.trim() ? input.value.trimEnd() + ' ' + r.text : r.text;
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+}
+
+micBtn.onclick = () => {
+  if (voice.busy) return;
+  if (voice.stream) stopRecording();
+  else startRecording();
+};

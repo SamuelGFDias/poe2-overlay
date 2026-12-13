@@ -336,3 +336,11 @@ test('nível de experiência: salva, valida, entra no contexto e pela ferramenta
   k.setExperience('');
   assert.strictEqual(k.data.experience, null);
 });
+
+test('voz: áudio curto demais não carrega o modelo', async () => {
+  const { Transcriber } = require('../src/transcriber');
+  const t = new Transcriber({ cacheDir: require('os').tmpdir() });
+  assert.strictEqual(await t.transcribe(new Float32Array(1000)), '');
+  assert.strictEqual(t.pipe, null);
+  assert.strictEqual(t.loading, null);
+});

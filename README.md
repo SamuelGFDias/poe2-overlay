@@ -85,6 +85,15 @@ A última build carregada volta sozinha quando o app abre.
 
 Acima do campo de mensagem, uma linha de status com três pontinhos animados mostra o que o assistente está fazendo: "Lendo o print", "Lendo o seu personagem", "Pensando", "Olhando os notáveis perto da sua árvore", "Escrevendo a resposta". No Opus 5.5 e no Sonnet 5.5, quando o modelo escreve uma nota curta de progresso entre uma consulta e outra (o que achou e o que vai fazer), ela aparece nessa linha. O raciocínio completo continua oculto.
 
+## Falar em vez de digitar
+
+O botão de **microfone** ao lado de Enviar transcreve a sua fala com o Whisper rodando **no seu PC**: é grátis, funciona sem internet depois da primeira vez e o áudio não sai do computador. Clique para gravar, clique de novo para parar (para sozinho depois de 90 s); o texto entra no campo para você revisar e enviar.
+
+- Na primeira vez ele baixa o modelo (`onnx-community/whisper-small`, cerca de 250 MB) para `%APPDATA%\poe2-overlay\models`; a linha de status mostra o progresso.
+- Cada fala leva alguns segundos para virar texto, dependendo do processador.
+- Se o microfone não funcionar, confira em Configurações do Windows > Privacidade e segurança > Microfone se "Permitir que aplicativos da área de trabalho acessem o microfone" está ligado.
+- Alternativa sem nada instalado: clique no campo de mensagem e use o ditado do Windows (**Win + H**).
+
 ## Fila de mensagens
 
 Enquanto o assistente responde, você pode continuar mandando mensagens (Enter ou os botões rápidos): elas entram numa fila mostrada acima do campo de mensagem e são enviadas uma por uma assim que cada resposta termina. O **X** tira uma mensagem da fila. Se uma resposta der erro, a fila para e espera você. Nova conversa ou abrir uma conversa antiga limpa a fila.
@@ -149,6 +158,7 @@ npm run build-tree
 - `src/pob.js`: leitura de builds do Path of Building 2
 - `src/tree.js`: consultas na árvore (notáveis próximos, busca, caminho)
 - `src/knowledge.js`: memória e skills de build do jogador
+- `src/transcriber.js`: voz para texto local (Whisper via transformers.js)
 - `src/conversations.js`: histórico de conversas salvo no PC
 - `src/pobFolder.js`: leitura das builds salvas pelo Path of Building 2 instalado
 - `scripts/build-tree.js`: gera `data/tree.json` a partir dos dados do PoB2

@@ -9,6 +9,7 @@ const { Knowledge } = require('./knowledge');
 const { ConversationStore, toDisplay } = require('./conversations');
 const pob = require('./pob');
 const pobFolder = require('./pobFolder');
+const { Transcriber } = require('./transcriber');
 
 // 'Control+`' é a tecla de aspas (à esquerda do 1) no teclado ABNT2 (VK_OEM_3); F1 fica por último porque a Steam o usa
 const HOTKEY_TOGGLE = ['Control+`', 'Control+Shift+Space', 'Control+Alt+Space', 'Control+Shift+F1'];
@@ -16,6 +17,7 @@ const HOTKEY_SCREENSHOT = ['Control+Shift+S', 'Control+Alt+S', 'Control+Shift+F2
 
 const assistant = new Assistant();
 let knowledge = null; // memória e skills do jogador (userData/knowledge.json)
+let transcriber = null; // voz para texto local (Whisper), criado no primeiro uso do microfone
 let conversations = null; // histórico de conversas (userData/conversations)
 let win = null;
 let busy = false;
@@ -357,6 +359,34 @@ ipcMain.handle('build:fromClipboard', async () => {
     return { ok: false, error: e.message };
   }
 });
+// ---------- voz para texto (Whisper local) ----------
+function getTranscriber() {
+  if (!transcriber) {
+    transcriber = new Transcriber({
+      cacheDir: path.join(app.getPath('userData'), 'models'),
+      onProgress: (p) => send('voice:progress', p),
+    });
+  }
+  return transcriber;
+}
+ipcMain.handle('voice:prepare', async () => {
+  try {
+    await getTranscriber().load();
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: 'Não consegui carregar o modelo de voz: ' + e.message };
+  }
+});
+ipcMain.handle('voice:transcribe', async (_e, samples) => {
+  try {
+    if (!(samples instanceof Float32Array)) throw new Error('áudio inválido');
+    if (samples.length > 16000 * 120) samples = samples.subarray(0, 16000 * 120); // até 2 minutos
+    return { ok: true, text: await getTranscriber().transcribe(samples) };
+  } catch (e) {
+    return { ok: false, error: 'Não consegui transcrever: ' + e.message };
+  }
+});
+
 ipcMain.handle('screenshot:remove', (_e, index) => {
   try {
     if (index === 'all') assistant.clearImages();

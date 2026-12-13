@@ -10,6 +10,9 @@ const on = (channel) => (cb) => {
 contextBridge.exposeInMainWorld('overlay', {
   send: (text) => ipcRenderer.invoke('chat:send', text),
   reset: () => ipcRenderer.invoke('chat:reset'),
+  prepareVoice: () => ipcRenderer.invoke('voice:prepare'),
+  transcribe: (samples) => ipcRenderer.invoke('voice:transcribe', samples),
+  onVoiceProgress: on('voice:progress'),
   loadBuild: (text) => ipcRenderer.invoke('build:load', text),
   loadFromClipboard: () => ipcRenderer.invoke('build:fromClipboard'),
   loadFromPob: () => ipcRenderer.invoke('build:fromPob'),
