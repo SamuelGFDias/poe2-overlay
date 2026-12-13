@@ -559,6 +559,11 @@ ipcMain.handle('knowledge:removeMemory', knowledgeReply((id) => knowledge.remove
 ipcMain.handle('knowledge:removeSkill', knowledgeReply((id) => knowledge.removeSkill(String(id))));
 ipcMain.handle('knowledge:setActive', knowledgeReply((id) => knowledge.setActive(id ? String(id) : null)));
 
+// Opacidade do fundo do overlay, em % (o texto e os cartões continuam sólidos)
+function opacitySetting(cfg) {
+  const v = Number(cfg.opacity);
+  return Number.isFinite(v) ? Math.min(100, Math.max(30, v)) : 93;
+}
 ipcMain.handle('settings:get', () => {
   const cfg = readConfig();
   return {
@@ -571,6 +576,7 @@ ipcMain.handle('settings:get', () => {
     gameLanguage: cfg.gameLanguage === 'en' ? 'en' : 'pt',
     resistPenaltyBuild: assistant.character && assistant.character.resistPenalty && assistant.character.resistPenalty.source === 'build' ? assistant.character.resistPenalty.value : null,
     experience: knowledge ? knowledge.data.experience || '' : '',
+    opacity: opacitySetting(cfg),
     encryption: safeStorage.isEncryptionAvailable(),
   };
 });
@@ -588,6 +594,7 @@ ipcMain.handle('settings:set', async (_e, s) => {
     else if (safeStorage.isEncryptionAvailable()) cfg.apiKey = safeStorage.encryptString(key).toString('base64');
     else return { ok: false, error: 'O Windows não liberou criptografia para guardar a chave. Use a variável ANTHROPIC_API_KEY.' };
   }
+  if (s.opacity !== undefined && Number.isFinite(Number(s.opacity))) cfg.opacity = Math.round(Math.min(100, Math.max(30, Number(s.opacity))));
   if (s.model) cfg.model = s.model;
   if (s.effort) cfg.effort = s.effort;
   if (s.gameLanguage === 'pt' || s.gameLanguage === 'en') {

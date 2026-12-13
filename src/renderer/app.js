@@ -723,6 +723,10 @@ async function refreshSettings() {
   $('set-model').value = s.model;
   $('set-effort').value = s.effort;
   $('set-experience').value = s.experience || '';
+  if (s.opacity) {
+    $('set-opacity').value = s.opacity;
+    applyOpacity(s.opacity);
+  }
   $('set-lang').value = s.gameLanguage || 'pt';
   const sel = $('set-resist');
   if (![...sel.options].some((o) => Number(o.value) === s.resistPenalty)) sel.add(new Option(`Personalizada (${s.resistPenalty}%)`, String(s.resistPenalty)));
@@ -761,6 +765,13 @@ $('set-effort').onchange = (e) => saveSetting({ effort: e.target.value });
 $('set-lang').onchange = (e) => saveSetting({ gameLanguage: e.target.value });
 $('set-resist').onchange = (e) => saveSetting({ resistPenalty: Number(e.target.value) });
 $('set-experience').onchange = (e) => saveSetting({ experience: e.target.value });
+// Transparência: muda na hora ao arrastar e salva ao soltar
+function applyOpacity(v) {
+  document.documentElement.style.setProperty('--alpha', String(Number(v) / 100));
+  $('opacity-val').textContent = `${v}%`;
+}
+$('set-opacity').addEventListener('input', (e) => applyOpacity(e.target.value));
+$('set-opacity').onchange = (e) => saveSetting({ opacity: Number(e.target.value) });
 $('btn-save-key').onclick = async () => {
   const key = $('set-key').value.trim();
   if (!key) return settingsSaved(false, 'cole a chave ou a referência op:// primeiro.');
