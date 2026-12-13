@@ -8,6 +8,7 @@ const { Assistant } = require('./assistant');
 const { Knowledge } = require('./knowledge');
 const { ConversationStore, toDisplay } = require('./conversations');
 const pob = require('./pob');
+const resists = require('./resists');
 const pobFolder = require('./pobFolder');
 const pobAuto = require('./pobAutomation');
 const { Transcriber } = require('./transcriber');
@@ -240,8 +241,13 @@ function watchGame() {
 }
 
 // ---------- build ----------
+// Penalidade de resistência escolhida no overlay; vale quando a build do PoB2 não define a dela.
+// Sem escolha, Ato 1 (sem penalidade); o bloco do personagem mostra também a leitura do fim do jogo.
+const resistSetting = (cfg) => (Number.isFinite(cfg.resistPenalty) ? cfg.resistPenalty : 0);
+
 async function loadBuild(text, { save = true } = {}) {
   const ch = await pob.loadCharacter(text);
+  resists.applyResistPenalty(ch, resistSetting(readConfig()));
   assistant.setCharacter(ch);
   if (save) {
     const cfg = readConfig();
@@ -543,6 +549,8 @@ ipcMain.handle('settings:get', () => {
     keySource,
     model: cfg.model || 'claude-opus-5-5',
     effort: cfg.effort || 'medium',
+    resistPenalty: resistSetting(cfg),
+    resistPenaltyBuild: assistant.character && assistant.character.resistPenalty && assistant.character.resistPenalty.source === 'build' ? assistant.character.resistPenalty.value : null,
     experience: knowledge ? knowledge.data.experience || '' : '',
     encryption: safeStorage.isEncryptionAvailable(),
   };
@@ -563,6 +571,11 @@ ipcMain.handle('settings:set', async (_e, s) => {
   }
   if (s.model) cfg.model = s.model;
   if (s.effort) cfg.effort = s.effort;
+  if (s.resistPenalty !== undefined && Number.isFinite(Number(s.resistPenalty)) && Number(s.resistPenalty) !== resistSetting(cfg)) {
+    cfg.resistPenalty = Number(s.resistPenalty);
+    // Refaz as resistências do personagem carregado e manda o bloco atualizado na próxima pergunta
+    if (assistant.character) assistant.setCharacter(resists.applyResistPenalty(assistant.character, cfg.resistPenalty));
+  }
   if (typeof s.experience === 'string' && knowledge && (s.experience || null) !== knowledge.data.experience) {
     try {
       knowledge.setExperience(s.experience);

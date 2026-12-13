@@ -471,6 +471,13 @@ async function refreshSettings() {
   $('set-model').value = s.model;
   $('set-effort').value = s.effort;
   $('set-experience').value = s.experience || '';
+  const sel = $('set-resist');
+  if (![...sel.options].some((o) => Number(o.value) === s.resistPenalty)) sel.add(new Option(`Personalizada (${s.resistPenalty}%)`, String(s.resistPenalty)));
+  sel.value = String(s.resistPenalty);
+  $('resist-state').textContent =
+    s.resistPenaltyBuild !== null && s.resistPenaltyBuild !== undefined
+      ? `A build carregada define a penalidade no PoB2 (${s.resistPenaltyBuild}%), e ela vale no lugar desta.`
+      : 'Vale quando a build não define a penalidade na aba Configuration do PoB2. O assistente vê também a leitura do fim do jogo.';
   $('key-state').textContent = s.hasKey
     ? 'Chave salva (criptografada pelo Windows).'
     : s.keyRef
@@ -487,7 +494,7 @@ $('btn-settings').onclick = () => {
 };
 $('btn-save').onclick = async () => {
   const key = $('set-key').value;
-  const r = await api.setSettings({ apiKey: key ? key : undefined, model: $('set-model').value, effort: $('set-effort').value, experience: $('set-experience').value });
+  const r = await api.setSettings({ apiKey: key ? key : undefined, model: $('set-model').value, effort: $('set-effort').value, resistPenalty: Number($('set-resist').value), experience: $('set-experience').value });
   $('set-key').value = '';
   if (!r.ok) return add('err', r.error);
   await refreshSettings();

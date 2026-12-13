@@ -2,6 +2,7 @@
 'use strict';
 const Anthropic = require('@anthropic-ai/sdk');
 const treeApi = require('./tree');
+const { resistLine } = require('./resists');
 const { newId } = require('./conversations');
 
 const SYSTEM = `Você é um assistente de builds de Path of Exile 2 que roda num overlay por cima do jogo.
@@ -208,6 +209,7 @@ function characterBlock(ch) {
     `Classe: ${ch.className}${ch.ascendancy ? ' / ' + ch.ascendancy : ''} — nível ${ch.level}`,
     `Versão da árvore no PoB: ${ch.treeVersion || '?'} (árvore carregada no overlay: ${treeApi.tree().version})`,
     `Status (calculados pelo PoB): ${JSON.stringify(ch.stats)}`,
+    ...(ch.resistPenalty ? [resistLine(ch)] : []),
     'Gemas por grupo:',
     ...ch.skillGroups.map(
       (g, i) =>

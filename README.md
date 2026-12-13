@@ -84,6 +84,16 @@ Com o campo vazio, o botão **Carregar** usa o que estiver na área de transfer�
 
 A última build carregada volta sozinha quando o app abre.
 
+### Resistências na campanha
+
+O PoE2 tira resistência elemental (Fogo, Frio e Elétrica) conforme você avança: 0% no Ato 1 até -60% no fim do jogo. O PoB2 guarda essa escolha na aba *Configuration* (*Elemental Resistance penalty*) e, se a build não define nada, calcula com -60%. Por isso um personagem no começo da campanha aparecia com resistências negativas.
+
+- Se a build define a penalidade no PoB2, o overlay usa a dela. Mude no PoB2, salve, e o overlay acompanha.
+- Se a build não define, vale a escolha da engrenagem › **Penalidade de resistência** (padrão: Ato 1, sem penalidade).
+- O assistente recebe as duas leituras lado a lado, por exemplo: `agora: Fogo 7% ... | no fim do jogo: Fogo -53%`.
+
+Os valores por ato vêm do PoB2 0.25.0. Se a GGG mudar, dá para pôr outro número em `resistPenalty` no `config.json` do overlay. Nenhum outro status é recalculado.
+
 ## Limitações conhecidas
 
 - **Só funciona com o jogo em Tela cheia em janela.** Em tela cheia exclusiva nenhuma janela fica por cima do jogo, e ele minimiza quando o overlay pega o foco. Na primeira abertura o overlay mostra essa dica. Ele não lê nem altera nenhum arquivo do jogo: as regras da GGG proíbem apps que mexem nos arquivos do jogo e permitem só ler tela, área de transferência e log, uma vez por tecla apertada.
@@ -180,6 +190,7 @@ npm run build-tree
 - `src/knowledge.js`: memória e skills de build do jogador
 - `src/transcriber.js`: voz para texto local (Whisper via transformers.js)
 - `src/conversations.js`: histórico de conversas salvo no PC
+- `src/resists.js`: penalidade de resistência por ato (lê a opção `resistancePenalty` da build do PoB2)
 - `src/pobFolder.js`: leitura das builds salvas pelo Path of Building 2 instalado
 - `src/pobControl.js` e `src/pobAutomation.js`: botão Personagens, que comanda a janela do PoB2 (cliques e teclas via user32.dll, com o koffi) e lê a lista de personagens que ele grava
 - `scripts/build-tree.js`: gera `data/tree.json` a partir dos dados do PoB2

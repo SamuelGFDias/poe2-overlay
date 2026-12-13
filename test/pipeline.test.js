@@ -363,3 +363,44 @@ test('personagens do PoB2: lista da GGG vira lista do overlay', () => {
   assert.strictEqual(auto.allLeagueRow(list), 3); // Early Access, Standard, All
   assert.strictEqual(auto.parseCharacterList({ character: { name: 'x' } }), null); // resposta de um personagem só
 });
+
+test('penalidade de resistência: troca só Fogo/Frio/Elétrica e respeita a da build', () => {
+  const resists = require('../src/resists');
+  const xml = (configInputs) => `<PathOfBuilding2><Build level="10" className="Witch">
+    <PlayerStat stat="Life" value="150"/><PlayerStat stat="FireResist" value="-53"/><PlayerStat stat="ColdResist" value="-42"/>
+    <PlayerStat stat="LightningResist" value="-52"/><PlayerStat stat="ChaosResist" value="0"/></Build>
+    <Config activeConfigSet="1"><ConfigSet id="1" title="Default">${configInputs}</ConfigSet></Config></PathOfBuilding2>`;
+
+  // Build sem a opção: o PoB2 calculou com -60; o overlay usa a escolha dele (Ato 1 = 0)
+  const ch = pob.parseBuildXml(xml('<Input boolean="false" name="questAct 1ClearfellBeira"/>'));
+  assert.deepStrictEqual(ch.resistPenaltyPob, { value: -60, explicit: false });
+  resists.applyResistPenalty(ch, 0);
+  assert.strictEqual(ch.stats.FireResist, 7);
+  assert.strictEqual(ch.stats.ColdResist, 18);
+  assert.strictEqual(ch.stats.LightningResist, 8);
+  assert.strictEqual(ch.stats.ChaosResist, undefined); // caos não muda (0 fica de fora, como no parser)
+  assert.strictEqual(ch.stats.Life, 150); // nenhum outro status muda
+  assert.strictEqual(ch.statsEndgame.FireResist, -53);
+  const line = resists.resistLine(ch);
+  assert.match(line, /agora \(penalidade Ato 1 \(0%\), escolhida nas configurações do overlay\): Fogo 7% \| Frio 18% \| Elétrica 8% \| Caos 0%/);
+  assert.match(line, /No fim do jogo \(-60%\): Fogo -53% \| Frio -42% \| Elétrica -52%/);
+  assert.match(characterBlock(ch), /Resistências agora/);
+
+  // Trocar de novo usa os status originais do PoB (não acumula)
+  resists.applyResistPenalty(ch, -20);
+  assert.strictEqual(ch.stats.FireResist, -13);
+
+  // Build com a opção definida no PoB2 (Ato 3): vale a da build, mesmo com outra escolha no overlay
+  const ch3 = pob.parseBuildXml(xml('<Input name="resistancePenalty" number="-20"/>').replace('"-53"', '"-13"'));
+  assert.deepStrictEqual(ch3.resistPenaltyPob, { value: -20, explicit: true });
+  resists.applyResistPenalty(ch3, 0);
+  assert.strictEqual(ch3.stats.FireResist, -13);
+  assert.strictEqual(ch3.resistPenalty.source, 'build');
+
+  // Limite: acima do máximo vira excedente (OverCap), não passa de 75
+  const capped = resists.withPenalty({ FireResist: 75, FireResistOverCap: 10 }, -60, 0);
+  assert.strictEqual(capped.FireResist, 75);
+  assert.strictEqual(capped.FireResistOverCap, 70);
+  const back = resists.withPenalty({ FireResist: 50 }, 0, -60);
+  assert.strictEqual(back.FireResist, -10);
+});

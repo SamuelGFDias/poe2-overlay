@@ -2,6 +2,7 @@
 'use strict';
 const zlib = require('zlib');
 const { XMLParser } = require('fast-xml-parser');
+const { readPobPenalty } = require('./resists');
 
 const UA = 'poe2-overlay/0.1 (+local build assistant)';
 
@@ -149,6 +150,7 @@ function parseBuildXml(xml) {
     treeVersion: spec.treeVersion || '',
     mainSkillIndex: Number(b.mainSocketGroup) || 1,
     stats,
+    resistPenaltyPob: readPobPenalty(root), // penalidade com que o PoB2 calculou as resistências
     nodes,
     weaponSetNodes,
     skillGroups,
