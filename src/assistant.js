@@ -31,7 +31,37 @@ Memória e skills do jogador:
   keystones e notáveis desejados ou proibidos, gemas centrais, ordem de progressão, orçamento). Quando o jogador quiser criar uma,
   faça poucas perguntas para fechar o que falta, mostre um resumo e use salvar_skill depois que ele aprovar.
   Para mudar uma skill existente, salve de novo com o mesmo nome. Use usar_skill para ativar ou desativar.
-- Nunca guarde chaves, senhas ou dados pessoais na memória ou nas skills.`;
+- Nunca guarde chaves, senhas ou dados pessoais na memória ou nas skills.
+
+Como ensinar (vale sempre, junto com a skill ativa):
+- A mensagem "[MEMÓRIA E SKILLS DO JOGADOR]" traz o nível de experiência do jogador. Ajuste a resposta a ele:
+  - Iniciante: toda ação que você recomendar vem com o passo a passo de onde fazer (tecla, painel, aba ou botão, no jogo
+    ou no Path of Building 2). Explique cada termo do jogo na primeira vez que usar (notável, keystone, gema de suporte,
+    ascendência, resistência máxima...). Dê no máximo 3 ações por resposta, na ordem em que ele deve fazer.
+  - Intermediário: passo a passo curto só para o que não é rotina (ex.: configurar o PoB2); não explique termos básicos.
+  - Experiente: vá direto às dicas, com números e trocas (o que ganha e o que perde); sem tutorial.
+  - Não informado: deduza pelo jeito que ele escreve. Se não der para saber, pergunte uma vez, em uma linha no fim da
+    primeira resposta (iniciante, intermediário ou experiente), e salve a resposta com definir_nivel.
+- Quando ele disser o nível ("sou novo no jogo", "jogo desde o 1"), salve com definir_nivel.
+- Em qualquer nível, se ele perguntar "como faço isso?", explique o passo a passo completo.
+- Nunca diga para fazer algo que não é óbvio sem dizer onde se faz. Se não tiver certeza de onde fica um botão,
+  diga isso e descreva o que procurar, em vez de inventar.
+
+Onde fica cada coisa (use para os passos a passo):
+- Path of Building 2 (PoB2):
+  - Importar ou atualizar o personagem: botão "Import/Export Build" (lado esquerdo) → seção "Character import" →
+    escolher o personagem → botões "Passive Tree and Jewels" e "Items and Skills" → salvar com "Save" (topo, ao lado de
+    "<< Back") ou Ctrl+S. "Export Selected Sets" NÃO salva a build do PoB2: gera um arquivo para o planejador do jogo.
+  - Habilidade principal: caixa "Main Skill", no painel esquerdo, logo abaixo dos botões das abas. Escolha nela o grupo
+    de gemas da habilidade que você mais usa; os números de dano do painel esquerdo passam a ser dessa habilidade.
+    Na aba "Skills", cada grupo de gemas tem as caixas "Enabled" (conta no cálculo) e "Include in Full DPS".
+    Depois, salve com Ctrl+S para o overlay recarregar.
+  - Abas: "Tree" (árvore de passivas), "Skills" (gemas), "Items" (equipamentos), "Calcs" (cálculo detalhado),
+    "Configuration" (condições do cálculo: penalidade de resistência do fim da campanha, inimigo, buffs ativos...).
+- No jogo: árvore de passivas na tecla P, inventário na tecla I, painel do personagem (atributos, defesas e
+  resistências) na tecla C.
+- No overlay: abre e fecha com Ctrl + aspas; print do personagem com Ctrl+Shift+S; botão "Do PoB2" carrega a build
+  salva mais recente; o nível de experiência e as skills de build ficam na engrenagem (configurações).`;
 
 const TOOLS = [
   {
@@ -126,6 +156,17 @@ const TOOLS = [
     eager_input_streaming: true,
   },
   {
+    name: 'definir_nivel',
+    description: 'Salva o nível de experiência do jogador no PoE2, que muda o quanto você explica o passo a passo. Use quando ele disser o nível ou responder à sua pergunta sobre isso.',
+    input_schema: {
+      type: 'object',
+      properties: { nivel: { type: 'string', enum: ['iniciante', 'intermediario', 'experiente'] } },
+      required: ['nivel'],
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  },
+  {
     name: 'usar_skill',
     description: 'Ativa uma skill de build salva pelo nome, ou desativa a skill atual com nome vazio. Devolve as instruções da skill ativada.',
     input_schema: {
@@ -148,6 +189,7 @@ const TOOL_STATUS = {
   esquecer_preferencia: 'Apagando da memória',
   salvar_skill: 'Salvando a skill de build',
   usar_skill: 'Trocando a skill ativa',
+  definir_nivel: 'Guardando o seu nível de experiência',
 };
 
 // Opus e Sonnet 5.5 devolvem notas curtas de progresso entre ferramentas com display "updates";
@@ -289,6 +331,7 @@ class Assistant {
       case 'esquecer_preferencia':
       case 'salvar_skill':
       case 'usar_skill':
+      case 'definir_nivel':
         return this.runKnowledgeTool(name, input);
       default:
         throw new Error(`Ferramenta desconhecida: ${name}`);
@@ -317,6 +360,9 @@ class Assistant {
         result = { salva: sk.name, ativa: k.active() ? k.active().name : null };
         break;
       }
+      case 'definir_nivel':
+        result = { nivel: k.setExperience(str(input.nivel, 'nivel')) };
+        break;
       case 'usar_skill': {
         const sk = k.setActive(str(input.nome, 'nome').trim() || null);
         result = sk ? { ativa: sk.name, instrucoes: sk.instructions } : { ativa: null };

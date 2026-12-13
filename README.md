@@ -93,6 +93,19 @@ Enquanto o assistente responde, você pode continuar mandando mensagens (Enter o
 
 O botão de relógio no topo mostra as conversas anteriores (as 40 mais recentes), com data, quantidade de mensagens e o personagem da época. **Abrir** volta para a conversa e você continua de onde parou; **Apagar** remove. Cada conversa é salva depois de cada resposta em `%APPDATA%\poe2-overlay\conversations`. Ao reabrir, o personagem daquela conversa volta junto; se quiser usar o personagem atualizado, carregue a build de novo.
 
+## Nível de experiência
+
+Na engrenagem, **Sua experiência no PoE2** muda o quanto o assistente explica:
+
+| Nível | Como ele responde |
+|---|---|
+| Iniciante | Cada sugestão vem com o passo a passo (tecla, aba ou botão no jogo e no PoB2), explica os termos do jogo e dá no máximo 3 ações por vez |
+| Intermediário | Passo a passo só do que não é rotina, sem explicar termos básicos |
+| Experiente | Só as dicas, com números e trocas, sem tutorial |
+| Não informado | Ele deduz pelo jeito que você escreve ou pergunta uma vez e guarda a resposta |
+
+Também dá para dizer no chat ("sou iniciante"). Em qualquer nível, "como faço isso?" traz o passo a passo completo. Esse jeito de ensinar vem embutido e vale junto com as suas skills de build. O assistente também sabe onde ficam as coisas no PoB2: por exemplo, a habilidade principal se escolhe na caixa **Main Skill** do painel esquerdo, e depois se salva com Ctrl+S.
+
 ## Memória e skills de build
 
 O assistente aprende o seu jeito de jogar e guarda isso no seu PC (`%APPDATA%\poe2-overlay\knowledge.json`), valendo em todas as conversas:

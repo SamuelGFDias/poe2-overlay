@@ -117,8 +117,9 @@ const TOOL_LABEL = {
   esquecer_preferencia: 'apagando da memória',
   salvar_skill: 'salvando skill de build',
   usar_skill: 'trocando a skill ativa',
+  definir_nivel: 'guardando o seu nível de experiência',
 };
-const KB_TOOLS = ['lembrar_preferencia', 'esquecer_preferencia', 'salvar_skill', 'usar_skill'];
+const KB_TOOLS = ['lembrar_preferencia', 'esquecer_preferencia', 'salvar_skill', 'usar_skill', 'definir_nivel'];
 api.onTool(({ name, input }) => {
   const extra = input && (input.filtro || input.consulta || input.nome) ? ` (“${input.filtro || input.consulta || input.nome}”)` : '';
   if (KB_TOOLS.includes(name)) kbDirty = true;
@@ -379,6 +380,7 @@ async function refreshSettings() {
   const s = await api.getSettings();
   $('set-model').value = s.model;
   $('set-effort').value = s.effort;
+  $('set-experience').value = s.experience || '';
   $('key-state').textContent = s.hasKey
     ? 'Chave salva (criptografada pelo Windows).'
     : s.keyRef
@@ -395,7 +397,7 @@ $('btn-settings').onclick = () => {
 };
 $('btn-save').onclick = async () => {
   const key = $('set-key').value;
-  const r = await api.setSettings({ apiKey: key ? key : undefined, model: $('set-model').value, effort: $('set-effort').value });
+  const r = await api.setSettings({ apiKey: key ? key : undefined, model: $('set-model').value, effort: $('set-effort').value, experience: $('set-experience').value });
   $('set-key').value = '';
   if (!r.ok) return add('err', r.error);
   await refreshSettings();

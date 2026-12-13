@@ -5,6 +5,12 @@
 const fs = require('fs');
 const path = require('path');
 
+const LEVELS = {
+  iniciante: 'Iniciante',
+  intermediario: 'Intermediário',
+  experiente: 'Experiente',
+};
+
 const LIMITS = { memories: 60, memoryText: 400, skills: 30, skillName: 60, skillDescription: 200, skillInstructions: 4000 };
 
 const clean = (s, max) => String(s || '').replace(/\s+\n/g, '\n').trim().slice(0, max);
@@ -19,7 +25,7 @@ const slug = (s) =>
 class Knowledge {
   constructor(file) {
     this.file = file;
-    this.data = { memories: [], skills: [], activeSkill: null };
+    this.data = { memories: [], skills: [], activeSkill: null, experience: null };
     this.version = 0; // muda a cada alteração, para o assistente saber quando avisar o modelo
     this.load();
   }
@@ -31,6 +37,7 @@ class Knowledge {
         memories: Array.isArray(d.memories) ? d.memories : [],
         skills: Array.isArray(d.skills) ? d.skills : [],
         activeSkill: d.activeSkill || null,
+        experience: LEVELS[d.experience] ? d.experience : null,
       };
     } catch {
       // primeiro uso: arquivo ainda não existe
@@ -117,8 +124,19 @@ class Knowledge {
   }
 
   /** Texto enviado ao modelo como mensagem de sistema no meio da conversa. */
+  /** Nível de experiência no jogo: iniciante, intermediario, experiente, ou vazio (não informado). */
+  setExperience(level) {
+    const l = level ? String(level).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() : null;
+    if (l && !LEVELS[l]) throw new Error('Nível inválido: use iniciante, intermediario ou experiente.');
+    this.data.experience = l || null;
+    this.save();
+    return this.data.experience;
+  }
+
   contextText() {
     const lines = ['[MEMÓRIA E SKILLS DO JOGADOR] (guardadas no PC dele; valem até ele mudar)'];
+    const lv = this.data.experience;
+    lines.push(lv ? `Nível de experiência no jogo: ${LEVELS[lv]}.` : 'Nível de experiência no jogo: não informado.');
     const mem = this.data.memories;
     lines.push(mem.length ? 'Preferências lembradas:' : 'Preferências lembradas: nenhuma ainda.');
     for (const m of mem) lines.push(`- (${m.id}) ${m.text}`);
@@ -134,4 +152,4 @@ class Knowledge {
   }
 }
 
-module.exports = { Knowledge, LIMITS, slug };
+module.exports = { Knowledge, LIMITS, LEVELS, slug };

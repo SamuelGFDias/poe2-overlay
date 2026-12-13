@@ -437,6 +437,7 @@ ipcMain.handle('settings:get', () => {
     keySource,
     model: cfg.model || 'claude-opus-5-5',
     effort: cfg.effort || 'medium',
+    experience: knowledge ? knowledge.data.experience || '' : '',
     encryption: safeStorage.isEncryptionAvailable(),
   };
 });
@@ -456,6 +457,13 @@ ipcMain.handle('settings:set', async (_e, s) => {
   }
   if (s.model) cfg.model = s.model;
   if (s.effort) cfg.effort = s.effort;
+  if (typeof s.experience === 'string' && knowledge && (s.experience || null) !== knowledge.data.experience) {
+    try {
+      knowledge.setExperience(s.experience);
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
   writeConfig(cfg);
   await applyConfig();
   return { ok: true };

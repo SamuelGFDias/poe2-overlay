@@ -314,3 +314,25 @@ test('markdown: listas, níveis, itálico, código, separador e citação', () =
   assert.match(render('[poe.ninja](https://poe.ninja)'), /<a href="https:\/\/poe.ninja"/);
   assert.doesNotMatch(render('[x](javascript:alert(1))'), /<a /);
 });
+
+test('nível de experiência: salva, valida, entra no contexto e pela ferramenta', () => {
+  const os = require('os');
+  const path = require('path');
+  const fs = require('fs');
+  const { Knowledge } = require('../src/knowledge');
+  const { Assistant } = require('../src/assistant');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kb-')), 'k.json');
+  const k = new Knowledge(file);
+  assert.match(k.contextText(), /Nível de experiência no jogo: não informado/);
+  k.setExperience('Intermediário');
+  assert.strictEqual(new Knowledge(file).data.experience, 'intermediario');
+  assert.throws(() => k.setExperience('lendário'), /Nível inválido/);
+  const a = new Assistant();
+  a.setKnowledge(k);
+  const v = k.version;
+  assert.deepStrictEqual(a.runTool('definir_nivel', { nivel: 'iniciante' }), { nivel: 'iniciante' });
+  assert.ok(k.version > v);
+  assert.match(k.contextText(), /Nível de experiência no jogo: Iniciante\./);
+  k.setExperience('');
+  assert.strictEqual(k.data.experience, null);
+});
