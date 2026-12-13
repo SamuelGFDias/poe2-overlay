@@ -405,13 +405,18 @@ ipcMain.handle('pob:import', async (_e, name) => {
     const ch = characters.find((c) => c.name === name);
     if (!ch) throw new Error(pobAuto.ERRORS.sem_nome);
     const started = Date.now();
+    const dir = pobFolder.buildsDir(app.getPath('documents'));
+    // Confere o Ctrl+S: a build mais recente da pasta foi gravada agora
+    const isSaved = (since) => {
+      const b = pobFolder.listBuilds(dir)[0];
+      return !!b && b.mtime >= since;
+    };
     await withPobInFront(() =>
-      pobAuto.runPob({ action: 'import', name: ch.name, allRow: pobAuto.allLeagueRow(characters) }, app.getPath('appData'), (t) =>
+      pobAuto.runPob({ action: 'import', name: ch.name, allRow: pobAuto.allLeagueRow(characters), isSaved }, app.getPath('appData'), (t) =>
         send('pob:step', t)
       )
     );
     // O PoB2 salvou (Ctrl+S): carrega a build gravada agora
-    const dir = pobFolder.buildsDir(app.getPath('documents'));
     let latest = null;
     for (let i = 0; i < 60; i++) {
       latest = pobFolder.listBuilds(dir)[0];
