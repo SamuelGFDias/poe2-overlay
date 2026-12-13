@@ -283,3 +283,18 @@ test('prints pendentes: remover um, remover todos e enviar só os que ficaram', 
   a.clearImages();
   assert.deepStrictEqual(a.pendingThumbs(), []);
 });
+
+test('markdown: tabelas viram <table>, texto continua escapado', () => {
+  const { render } = require('../src/renderer/markdown');
+  const md = 'Opções:\n\n| Notável | Custo |\n|---|---:|\n| **Elemental Force** | 1 ponto |\n| <b>x</b> | 4 |\n\nOrdem sugerida: A';
+  const html = render(md);
+  assert.match(html, /<table>/);
+  assert.match(html, /<th>Notável<\/th><th style="text-align:right">Custo<\/th>/);
+  assert.match(html, /<td><strong>Elemental Force<\/strong><\/td>/);
+  assert.match(html, /&lt;b&gt;x&lt;\/b&gt;/);
+  assert.doesNotMatch(html, /\|---/);
+  assert.match(html, /Ordem sugerida: A$/);
+  // durante o streaming, a tabela ainda sem separador fica como texto
+  assert.doesNotMatch(render('| A | B |'), /<table>/);
+  assert.match(render('# Título\ntexto'), /<strong>Título<\/strong>\ntexto/);
+});

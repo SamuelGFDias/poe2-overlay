@@ -40,6 +40,11 @@ label input, label select { margin-top: 3px; }
 .msg.err { color: var(--err); border: 1px solid var(--err); background: transparent; }
 .msg.sys { color: var(--muted); font-size: 12px; text-align: center; background: transparent; padding: 2px; }
 .msg.bot strong { color: var(--gold); }
+.msg.bot .tbl { overflow-x: auto; margin: 6px 0; white-space: normal; }
+.msg.bot table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.msg.bot th, .msg.bot td { border: 1px solid var(--line); padding: 4px 6px; vertical-align: top; text-align: left; }
+.msg.bot th { color: var(--gold); background: rgba(70, 52, 30, .45); font-weight: 600; }
+.msg.bot tbody tr:nth-child(even) td { background: rgba(255, 255, 255, .025); }
 .msg.bot code { background: #120e0a; padding: 0 4px; border-radius: 3px; }
 .tool { color: var(--muted); font-size: 12px; font-style: italic; }
 #status { display: flex; align-items: center; gap: 8px; padding: 4px 12px; color: var(--gold); font-size: 12px; font-style: italic; }

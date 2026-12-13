@@ -23,10 +23,7 @@ function icon(name, cls = 'icon sm') {
 }
 
 // Markdown mínimo e seguro: escapa HTML e trata **negrito** e `código`
-function render(text) {
-  const esc = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return esc.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/^#{1,4} (.*)$/gm, '<strong>$1</strong>');
-}
+const render = window.renderMarkdown; // src/renderer/markdown.js
 
 function add(kind, text) {
   const el = document.createElement('div');
