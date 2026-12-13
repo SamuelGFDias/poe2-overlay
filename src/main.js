@@ -9,6 +9,7 @@ const { Knowledge } = require('./knowledge');
 const { ConversationStore, toDisplay } = require('./conversations');
 const pob = require('./pob');
 const pobFolder = require('./pobFolder');
+const pobAuto = require('./pobAutomation');
 const { Transcriber } = require('./transcriber');
 
 // 'Control+`' é a tecla de aspas (à esquerda do 1) no teclado ABNT2 (VK_OEM_3); F1 fica por último porque a Steam o usa
@@ -357,6 +358,78 @@ ipcMain.handle('build:fromClipboard', async () => {
     return { ok: false, error: e.message };
   }
 });
+// ---------- atualizar o personagem pelo PoB2 (o overlay comanda a janela dele) ----------
+// O overlay sai da frente enquanto clica no PoB2 (senão o clique cairia nele) e volta no fim.
+let pobBusy = false;
+async function withPobInFront(fn) {
+  if (pobBusy) throw new Error('Já estou mexendo no PoB2. Espere terminar.');
+  pobBusy = true;
+  const wasVisible = win.isVisible();
+  win.hide();
+  try {
+    return await fn();
+  } finally {
+    pobBusy = false;
+    if (wasVisible) showOverlay();
+  }
+}
+function cachedCharacters() {
+  const cfg = readConfig();
+  return Array.isArray(cfg.pobCharacters) ? cfg.pobCharacters : pobAuto.readCharacterList(app.getPath('appData')) || [];
+}
+ipcMain.handle('pob:characters', async (_e, { refresh = false } = {}) => {
+  try {
+    if (!refresh) return { ok: true, characters: cachedCharacters() };
+    const res = await withPobInFront(() => pobAuto.runPob({ action: 'list' }, app.getPath('appData'), (t) => send('pob:step', t)));
+    if (!res.fresh) {
+      // O PoB2 já estava aberto com a lista carregada: mostra a última lista conhecida
+      const cached = cachedCharacters();
+      if (!cached.length) throw new Error('O PoB2 já estava aberto e não mostrou a lista de novo. Feche o PoB2 e clique em "Atualizar lista" outra vez.');
+      return { ok: true, characters: cached, note: 'O PoB2 já estava aberto, então mostrei a última lista. Para buscar de novo, feche o PoB2 e atualize.' };
+    }
+    const characters = pobAuto.readCharacterList(app.getPath('appData'));
+    if (!characters || !characters.length) throw new Error(pobAuto.ERRORS.sem_lista);
+    const cfg = readConfig();
+    cfg.pobCharacters = characters;
+    writeConfig(cfg);
+    return { ok: true, characters };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  } finally {
+    send('pob:step', null);
+  }
+});
+ipcMain.handle('pob:import', async (_e, name) => {
+  try {
+    const characters = cachedCharacters();
+    const ch = characters.find((c) => c.name === name);
+    if (!ch) throw new Error(pobAuto.ERRORS.sem_nome);
+    const started = Date.now();
+    await withPobInFront(() =>
+      pobAuto.runPob({ action: 'import', name: ch.name, allRow: pobAuto.allLeagueRow(characters) }, app.getPath('appData'), (t) =>
+        send('pob:step', t)
+      )
+    );
+    // O PoB2 salvou (Ctrl+S): carrega a build gravada agora
+    const dir = pobFolder.buildsDir(app.getPath('documents'));
+    let latest = null;
+    for (let i = 0; i < 20; i++) {
+      latest = pobFolder.listBuilds(dir)[0];
+      if (latest && latest.mtime >= started - 1000) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    if (!latest || latest.mtime < started - 1000) {
+      throw new Error('O PoB2 importou, mas não salvou a build. Na janela dele, aperte Ctrl+S (se pedir um nome, dê um) e tente de novo.');
+    }
+    await new Promise((r) => setTimeout(r, 700)); // termina de gravar
+    return { ok: true, info: await loadFromPob(latest.file), character: ch };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  } finally {
+    send('pob:step', null);
+  }
+});
+
 // ---------- voz para texto (Whisper local) ----------
 function getTranscriber() {
   if (!transcriber) {

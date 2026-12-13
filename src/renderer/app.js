@@ -258,6 +258,70 @@ $('build-input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') $('btn-load').click();
 });
 $('btn-pob').onclick = () => loadBuild(api.loadFromPob());
+
+// ---------- personagens da conta, importados pelo PoB2 ----------
+let pobWorking = false;
+function renderCharacters(list) {
+  const ul = $('chars-list');
+  ul.replaceChildren();
+  if (!list.length) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = 'Nenhum personagem ainda. Clique em "Atualizar lista": o PoB2 busca os seus personagens na GGG.';
+    ul.appendChild(li);
+    return;
+  }
+  for (const c of list) {
+    const li = document.createElement('li');
+    if (c.current) li.classList.add('active');
+    const txt = document.createElement('span');
+    txt.className = 'txt';
+    txt.textContent = c.name;
+    const small = document.createElement('small');
+    small.textContent = `${c.className} nível ${c.level} · ${c.league}${c.current ? ' · último jogado' : ''}`;
+    txt.appendChild(small);
+    const btn = document.createElement('button');
+    btn.textContent = 'Importar';
+    btn.onclick = () => importCharacter(c.name);
+    li.append(txt, btn);
+    ul.appendChild(li);
+  }
+}
+function setPobWorking(v) {
+  pobWorking = v;
+  for (const b of document.querySelectorAll('#chars button, #btn-chars')) b.disabled = v;
+}
+async function refreshCharacters() {
+  if (pobWorking) return;
+  setPobWorking(true);
+  const r = await api.pobCharacters(true);
+  setPobWorking(false);
+  if (r.ok) {
+    renderCharacters(r.characters);
+    if (r.note) add('sys', r.note);
+  } else add('err', r.error);
+}
+async function importCharacter(name) {
+  if (pobWorking) return;
+  setPobWorking(true);
+  const r = await api.pobImport(name);
+  setPobWorking(false);
+  if (r.ok) {
+    $('chars').classList.add('hidden');
+    add('sys', `${name} importado pelo PoB2 e carregado. Ele vai junto com a próxima mensagem.`);
+  } else add('err', r.error);
+}
+$('btn-chars').onclick = async () => {
+  const box = $('chars');
+  box.classList.toggle('hidden');
+  if (box.classList.contains('hidden')) return;
+  const r = await api.pobCharacters(false);
+  renderCharacters(r.ok ? r.characters : []);
+};
+$('btn-chars-refresh').onclick = refreshCharacters;
+api.onPobStep((text) => {
+  if (!sending) setStatus(text);
+});
 $('btn-clip').onclick = (e) => {
   e.preventDefault();
   loadBuild(api.loadFromClipboard());

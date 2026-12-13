@@ -106,3 +106,9 @@ label input, label select { margin-top: 3px; }
 .kb .empty, ul.list .empty { color: var(--muted); font-size: 12px; border: none; background: transparent; padding: 0; }
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+
+/* personagens da conta (importados pelo PoB2) */
+#chars { margin-top: 6px; }
+#chars .chars-head { display: flex; gap: 6px; align-items: center; }
+#chars .chars-head .hint { flex: 1; }
+#chars-list { max-height: 180px; overflow-y: auto; }

@@ -26,6 +26,14 @@
         <input id="build-input" placeholder="Cole o código do PoB2 ou link pobb.in / poe.ninja">
         <button id="btn-load">Carregar</button>
         <button id="btn-pob" title="Carregar a última build salva no Path of Building 2">Do PoB2</button>
+        <button id="btn-chars" title="Escolher um personagem da sua conta e importar pelo Path of Building 2">Personagens</button>
+      </div>
+      <div id="chars" class="hidden">
+        <div class="chars-head">
+          <span class="hint">O overlay abre o PoB2, importa o personagem e salva. Não mexa no mouse por uns segundos.</span>
+          <button id="btn-chars-refresh" class="ghost">Atualizar lista</button>
+        </div>
+        <ul id="chars-list" class="list"></ul>
       </div>
       <div id="clip-hint" class="hint hidden">Achei uma build na área de transferência. <a href="#" id="btn-clip">Carregar</a></div>
     </section>

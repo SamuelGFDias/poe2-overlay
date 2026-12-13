@@ -344,3 +344,22 @@ test('voz: áudio curto demais não carrega o modelo', async () => {
   assert.strictEqual(t.pipe, null);
   assert.strictEqual(t.loading, null);
 });
+
+test('personagens do PoB2: lista da GGG vira lista do overlay', () => {
+  const auto = require('../src/pobAutomation');
+  const list = auto.parseCharacterList({
+    characters: [
+      { id: 'x', name: 'zeta', realm: 'poe2', class: 'Witch3', league: 'Early Access', level: 32, experience: 1 },
+      { id: 'y', name: 'Alfa', realm: 'poe2', class: 'Witch', league: 'Standard', level: 10, current: true },
+      { id: 'z', name: 'Beta', class: 'Ranger1', league: 'Standard', level: 50 },
+    ],
+  });
+  assert.deepStrictEqual(list.map((c) => c.name), ['Alfa', 'Beta', 'zeta']); // mesma ordem do PoB2
+  assert.strictEqual(list[2].className, 'Lich');
+  assert.strictEqual(list[1].className, 'Deadeye');
+  assert.strictEqual(list[0].className, 'Witch');
+  assert.strictEqual(list[0].current, true);
+  assert.ok(!('id' in list[0]) && !('experience' in list[0]));
+  assert.strictEqual(auto.allLeagueRow(list), 3); // Early Access, Standard, All
+  assert.strictEqual(auto.parseCharacterList({ character: { name: 'x' } }), null); // resposta de um personagem só
+});

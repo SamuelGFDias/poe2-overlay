@@ -17,7 +17,8 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
     "@huggingface/transformers": "^4.3.2",
-    "fast-xml-parser": "^5.12.1"
+    "fast-xml-parser": "^5.12.1",
+    "koffi": "^2.16.4"
   },
   "devDependencies": {
     "electron": "^45.7.0"
