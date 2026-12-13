@@ -118,6 +118,7 @@ function parseBuildXml(xml) {
       enabled: s.enabled !== 'false',
       gems: arr(s.Gem).map((g) => ({
         name: g.nameSpec || g.skillId || '?',
+        id: g.gemId || '', // id do jogo (Build Planner)
         level: Number(g.level) || undefined,
         quality: Number(g.quality) || 0,
         enabled: g.enabled !== 'false',

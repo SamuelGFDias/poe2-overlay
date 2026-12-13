@@ -111,6 +111,18 @@ Os valores por ato vêm do PoB2 0.25.0. Se a GGG mudar, dá para pôr outro núm
 - Sugere os próximos pontos da árvore usando a árvore real do PoE2: acha notáveis e keystones perto da sua árvore, conta os pontos e mostra o caminho nó por nó.
 - Procura nós por nome ou status ("energy shield", "minion", "Eldritch Battery").
 
+## Filtros de loot e Planejador de Arquétipo
+
+O assistente lê e edita os seus filtros de loot e monta planos para o **Planejador de Arquétipo** do jogo (o Build Planner da GGG, que destaca na árvore os nós do plano). É só pedir: "deixa as bases de cetro maiores no meu filtro necromancer" ou "monta um plano da árvore até o nível 30".
+
+- **Nada é gravado sem você aprovar.** O assistente mostra um cartão com o resumo e as mudanças linha a linha, com os botões **Aplicar** e **Descartar**. O filtro passa por uma conferência de sintaxe antes de chegar ao cartão.
+- **Cópia de segurança:** antes de gravar por cima, a versão anterior vai para a pasta `backups` do overlay (`%APPDATA%\poe2-overlay\backups`).
+- **Filtro:** fica em `Documentos\My Games\Path of Exile 2\<nome>.filter`. Depois de aplicar, no jogo: Opções › Jogo › Loot Filter › **Reload**.
+- **Plano:** fica em `Documentos\My Games\Path of Exile 2\BuildPlanner\Overlay - <nome>.build`, no formato oficial da GGG. Cada nó pode ter a faixa de nível em que deve ser pego e uma nota que aparece ao passar o mouse. Os nós já pegos e as gemas do personagem entram junto. No jogo, escolha o plano na lista do planejador (o jogo percebe arquivos novos nessa pasta).
+- O overlay só mexe nesses dois tipos de arquivo. A configuração do jogo e o resto da pasta continuam intocados.
+
+Obs.: o "Export" do PoB2 0.25.0 para o planejador grava nomes de nó em vez dos ids do jogo (ex.: `RANGER`), e o jogo recusa com "Unrecognised passive key". Os planos do overlay usam os ids certos (ex.: `witch_sorceress_notable1`) e deixam de fora o nó de início da classe.
+
 ## Copiar respostas e prompts
 
 Cada resposta tem um botão **Copiar** no canto de baixo, que copia o texto inteiro como o assistente escreveu. Cada bloco de código ou de prompt tem o seu próprio **Copiar**, que copia só o que está dentro do bloco. Para pedir um prompt pronto (por exemplo, para mandar ao Claude Code), é só pedir: o assistente põe o prompt num bloco separado.
@@ -194,6 +206,7 @@ npm run build-tree
 - `src/knowledge.js`: memória e skills de build do jogador
 - `src/transcriber.js`: voz para texto local (Whisper via transformers.js)
 - `src/conversations.js`: histórico de conversas salvo no PC
+- `src/gameFiles.js`: filtros de loot e planos do Build Planner (propõe, confere, grava só com aprovação e guarda cópia)
 - `src/resists.js`: penalidade de resistência por ato (lê a opção `resistancePenalty` da build do PoB2)
 - `src/pobFolder.js`: leitura das builds salvas pelo Path of Building 2 instalado
 - `src/pobControl.js` e `src/pobAutomation.js`: botão Personagens, que comanda a janela do PoB2 (cliques e teclas via user32.dll, com o koffi) e lê a lista de personagens que ele grava

@@ -120,3 +120,9 @@ label input, label select { margin-top: 3px; }
 .copy .icon { width: 11px; height: 11px; vertical-align: -1px; }
 .copy-block { position: absolute; top: 4px; right: 4px; background: var(--panel); opacity: 0.85; }
 .msg-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+
+/* Proposta de filtro / plano esperando aprovação */
+.proposal { border: 1px solid var(--gold); border-radius: 8px; padding: 8px 10px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; }
+.proposal-title { color: var(--gold); font-weight: 600; }
+.proposal pre { max-height: 220px; overflow: auto; font-size: 11px; white-space: pre; margin: 4px 0 0; }
+.proposal .row { display: flex; gap: 6px; }

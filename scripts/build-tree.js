@@ -39,6 +39,7 @@ function nodeType(n) {
   for (const [id, n] of Object.entries(tree.nodes)) {
     if (n.isOnlyImage) continue;
     const out = { n: n.name, t: nodeType(n) };
+    if (n.stringId) out.i = n.stringId; // id de texto do jogo (Build Planner da GGG)
     if (n.stats && n.stats.length) out.s = n.stats.flatMap((s) => String(s).split('\n'));
     if (n.ascendancyName) out.a = n.ascendancyName;
     if (n.classesStart) out.cls = n.classesStart;
@@ -62,6 +63,7 @@ function nodeType(n) {
     name: c.name,
     id: c.integerId,
     ascendancies: c.ascendancies.map((a) => a.name),
+    ascendancyIds: c.ascendancies.map((a) => a.internalId || ''), // ex.: Witch3 (Build Planner)
   }));
 
   const outFile = path.join(__dirname, '..', 'data', 'tree.json');

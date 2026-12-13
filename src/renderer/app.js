@@ -176,6 +176,10 @@ const TOOL_LABEL = {
   salvar_skill: 'salvando skill de build',
   usar_skill: 'trocando a skill ativa',
   definir_nivel: 'guardando o seu nível de experiência',
+  listar_filtros: 'procurando os seus filtros',
+  ler_filtro: 'lendo o filtro',
+  propor_filtro: 'preparando o filtro',
+  propor_plano_arvore: 'montando o plano da árvore',
 };
 const KB_TOOLS = ['lembrar_preferencia', 'esquecer_preferencia', 'salvar_skill', 'usar_skill', 'definir_nivel'];
 api.onTool(({ name, input }) => {
@@ -189,6 +193,72 @@ api.onTool(({ name, input }) => {
   current = null;
   currentText = '';
 });
+// ---------- propostas de filtro / plano (só gravam com o seu clique) ----------
+api.onProposal((p) => {
+  const card = document.createElement('div');
+  card.className = 'proposal';
+  const title = document.createElement('div');
+  title.className = 'proposal-title';
+  const what = p.kind === 'filter' ? 'Filtro de loot' : 'Plano do Planejador de Arquétipo';
+  title.textContent = `${what}: ${p.name} (${p.exists ? 'alterar' : 'novo'})`;
+  card.appendChild(title);
+  if (p.summary) {
+    const s = document.createElement('div');
+    s.textContent = p.summary;
+    card.appendChild(s);
+  }
+  const info = document.createElement('div');
+  info.className = 'hint';
+  const n = (k, um, varios) => `${k} ${k === 1 ? um : varios}`;
+  info.textContent = p.diff
+    ? `${n(p.diff.added, 'linha nova ou mudada', 'linhas novas ou mudadas')}, ${n(p.diff.removed, 'removida', 'removidas')}`
+    : p.detail || '';
+  card.appendChild(info);
+  if (p.diff && p.diff.text) {
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = 'Ver mudanças';
+    const pre = document.createElement('pre');
+    pre.textContent = p.diff.text;
+    det.append(sum, pre);
+    card.appendChild(det);
+  }
+  const row = document.createElement('div');
+  row.className = 'row';
+  const ok = document.createElement('button');
+  ok.textContent = 'Aplicar';
+  const no = document.createElement('button');
+  no.className = 'ghost';
+  no.textContent = 'Descartar';
+  const status = document.createElement('div');
+  status.className = 'hint';
+  const done = (text) => {
+    ok.disabled = no.disabled = true;
+    status.textContent = text;
+  };
+  ok.onclick = async () => {
+    const r = await api.applyProposal(p.id);
+    if (!r.ok) return done('Não gravou: ' + r.error);
+    const tip = r.kind === 'filter' ? ' No jogo: Opções › Jogo › Loot Filter › Reload.' : ' No jogo: abra o planejador e escolha o plano na lista.';
+    done(`Gravado.${r.backup ? ' A versão anterior ficou guardada nas cópias do overlay.' : ''}${tip}`);
+    const open = document.createElement('button');
+    open.className = 'ghost';
+    open.textContent = 'Abrir pasta';
+    open.onclick = () => api.openGameFolder(r.kind);
+    row.appendChild(open);
+  };
+  no.onclick = async () => {
+    await api.discardProposal(p.id);
+    done('Descartado. Nada foi gravado.');
+  };
+  row.append(ok, no);
+  card.append(row, status);
+  messages.appendChild(card);
+  current = null; // o texto seguinte vem numa bolha nova, depois do cartão
+  currentText = '';
+  scrollToEnd();
+});
+
 function setStatus(text) {
   $('status').classList.toggle('hidden', !text);
   $('status-text').textContent = text ? text.replace(/[.…]+$/, '') + '…' : '';

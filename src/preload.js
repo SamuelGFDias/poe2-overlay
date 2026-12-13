@@ -10,6 +10,9 @@ const on = (channel) => (cb) => {
 contextBridge.exposeInMainWorld('overlay', {
   send: (text) => ipcRenderer.invoke('chat:send', text),
   copyText: (text) => ipcRenderer.send('clipboard:write', String(text)),
+  applyProposal: (id) => ipcRenderer.invoke('files:apply', id),
+  discardProposal: (id) => ipcRenderer.invoke('files:discard', id),
+  openGameFolder: (kind) => ipcRenderer.invoke('files:openFolder', kind),
   reset: () => ipcRenderer.invoke('chat:reset'),
   prepareVoice: () => ipcRenderer.invoke('voice:prepare'),
   transcribe: (samples) => ipcRenderer.invoke('voice:transcribe', samples),
@@ -35,6 +38,7 @@ contextBridge.exposeInMainWorld('overlay', {
   quit: () => ipcRenderer.send('app:quit'),
   onDelta: on('chat:delta'),
   onTool: on('chat:tool'),
+  onProposal: on('files:proposal'),
   onDone: on('chat:done'),
   onChatStatus: on('chat:status'),
   onError: on('chat:error'),

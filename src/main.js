@@ -1,6 +1,6 @@
 // Processo principal do Electron: janela de overlay, atalhos globais, configuração e ponte com o chat.
 'use strict';
-const { app, BrowserWindow, globalShortcut, ipcMain, screen, desktopCapturer, clipboard, safeStorage, Tray, Menu, nativeImage } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, screen, desktopCapturer, clipboard, safeStorage, Tray, Menu, nativeImage, shell } = require('electron');
 const fs = require('fs');
 const { execFile } = require('child_process');
 const path = require('path');
@@ -9,6 +9,7 @@ const { Knowledge } = require('./knowledge');
 const { ConversationStore, toDisplay } = require('./conversations');
 const pob = require('./pob');
 const resists = require('./resists');
+const { GameFiles } = require('./gameFiles');
 const pobFolder = require('./pobFolder');
 const pobAuto = require('./pobAutomation');
 const { Transcriber } = require('./transcriber');
@@ -587,6 +588,23 @@ ipcMain.handle('settings:set', async (_e, s) => {
   await applyConfig();
   return { ok: true };
 });
+// Propostas de filtro/plano: só o clique do jogador em Aplicar grava
+ipcMain.handle('files:apply', (_e, id) => {
+  try {
+    const r = assistant.gameFiles.apply(String(id));
+    const what = r.kind === 'filter' ? `o filtro ${r.name}. Lembre que ele precisa clicar em Reload no Loot Filter das opções do jogo` : `o plano ${r.name} no Build Planner`;
+    assistant.addNote(`O jogador aprovou e o overlay gravou ${what}.`);
+    return { ok: true, ...r };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+ipcMain.handle('files:discard', (_e, id) => {
+  assistant.gameFiles.discard(String(id));
+  assistant.addNote('O jogador descartou a última proposta de arquivo (nada foi gravado).');
+  return { ok: true };
+});
+ipcMain.handle('files:openFolder', (_e, kind) => shell.openPath(kind === 'build' ? assistant.gameFiles.plannerDir : assistant.gameFiles.dir));
 // Botões de copiar do chat (mensagem inteira ou um bloco de prompt/código)
 ipcMain.on('clipboard:write', (_e, text) => clipboard.writeText(String(text).slice(0, 200000)));
 ipcMain.on('overlay:hide', hideOverlay);
@@ -632,6 +650,9 @@ if (!app.requestSingleInstanceLock()) {
     knowledge = new Knowledge(path.join(app.getPath('userData'), 'knowledge.json'));
     conversations = new ConversationStore(path.join(app.getPath('userData'), 'conversations'));
     assistant.setKnowledge(knowledge);
+    // Filtros e planos do Build Planner: o assistente propõe, o jogador aprova na tela
+    assistant.gameFiles = new GameFiles({ documentsDir: app.getPath('documents'), backupDir: path.join(app.getPath('userData'), 'backups') });
+    assistant.onProposal = (p) => send('files:proposal', p);
     createWindow();
     keyReady = applyConfig();
     // Usa o primeiro atalho livre de cada lista (outro programa pode já ter o padrão)

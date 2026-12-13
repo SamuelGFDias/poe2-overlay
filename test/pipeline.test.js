@@ -404,3 +404,50 @@ test('penalidade de resistência: troca só Fogo/Frio/Elétrica e respeita a da 
   const back = resists.withPenalty({ FireResist: 50 }, 0, -60);
   assert.strictEqual(back.FireResist, -10);
 });
+
+test('filtros e planos: só propõe, grava com aprovação, guarda cópia e trava nomes estranhos', () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const { GameFiles, buildPlanJson } = require('../src/gameFiles');
+  const docs = fs.mkdtempSync(path.join(os.tmpdir(), 'poe2-gf-'));
+  const dir = path.join(docs, 'My Games', 'Path of Exile 2');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'necromancer.filter'), 'Show\n    Rarity Unique\n    SetFontSize 40\n');
+  fs.writeFileSync(path.join(dir, 'poe2_production_Config.ini'), 'nao mexer');
+  const gf = new GameFiles({ documentsDir: docs, backupDir: path.join(docs, 'bk') });
+
+  assert.deepStrictEqual(gf.listFilters().map((f) => f.nome), ['necromancer']);
+  assert.throws(() => gf.readFilter('../poe2_production_Config'), /inválido/);
+  assert.throws(() => gf.proposeFilter('necromancer', 'Show\n    Clas == "Rings"\n', 'x'), /palavra desconhecida "Clas"/);
+
+  const novo = 'Show\n    Rarity Unique\n    SetFontSize 45\n';
+  const p = gf.proposeFilter('necromancer', novo, 'fonte maior');
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'necromancer.filter'), 'utf8').includes('40'), true); // nada gravado ainda
+  assert.strictEqual(p.diff.added, 1);
+  const r = gf.apply(p.id);
+  assert.match(fs.readFileSync(path.join(dir, 'necromancer.filter'), 'utf8'), /SetFontSize 45/);
+  assert.match(fs.readFileSync(r.backup, 'utf8'), /SetFontSize 40/);
+  assert.throws(() => gf.apply(p.id), /não existe mais/); // proposta só vale uma vez
+
+  // Plano: ids de texto do jogo, ascendência da GGG, faixa de nível, nós atuais e gemas
+  const tree = require('../src/tree').tree();
+  const [a, b] = Object.keys(tree.nodes).filter((id) => tree.nodes[id].t === 'notable').slice(0, 2).map(Number);
+  const ch = {
+    ascendancy: 'Lich',
+    nodes: [b],
+    skillGroups: [{ enabled: true, gems: [{ id: 'Metadata/Items/Gems/SkillGemContagion', enabled: true }, { id: 'Metadata/Items/Gems/SupportGemFastForward', enabled: true }] }],
+  };
+  const json = buildPlanJson({ nome: 'Lich caos', passivos: [{ no: a, nivel_min: 12, nivel_max: 20, nota: 'pegue {antes} do ato 2' }] }, ch);
+  assert.strictEqual(json.ascendancy, 'Witch3');
+  assert.deepStrictEqual(json.passives[0], { id: tree.nodes[a].i, level_interval: [12, 20], additional_text: 'pegue antes do ato 2' });
+  assert.deepStrictEqual(json.passives[1], { id: tree.nodes[b].i });
+  assert.deepStrictEqual(json.skills, [{ id: 'Metadata/Items/Gems/SkillGemContagion', support_skills: ['Metadata/Items/Gems/SupportGemFastForward'] }]);
+  assert.throws(() => buildPlanJson({ nome: 'x', passivos: [{ no: 99999999 }] }, null), /não existem/);
+  const pp = gf.proposePlan({ nome: 'Lich caos', passivos: [{ no: a }], incluirAtuais: false, incluirGemas: false }, ch);
+  const rp = gf.apply(pp.id);
+  assert.strictEqual(path.basename(rp.file), 'Overlay - Lich caos.build');
+  assert.strictEqual(JSON.parse(fs.readFileSync(rp.file, 'utf8')).passives.length, 1);
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'poe2_production_Config.ini'), 'utf8'), 'nao mexer');
+  fs.rmSync(docs, { recursive: true, force: true });
+});

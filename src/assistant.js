@@ -20,6 +20,9 @@ Como trabalhar:
 - Ao avaliar o personagem, olhe nesta ordem: resistências (limite 75%) e defesas, vida/escudo de energia, dano da habilidade principal,
   sinergia entre gemas, árvore e ascendência; depois diga o que melhorar primeiro e por quê.
 - Diga quando algo depende de liga/patch e você não tem certeza.
+- Filtros de loot (.filter) e planos do Planejador de Arquétipo do jogo (Build Planner, arquivos .build): você lê e propõe com as
+  ferramentas, e o jogador aprova na tela antes de gravar. Depois de aplicar um filtro ele precisa clicar em Reload no Loot Filter
+  das opções do jogo; o plano aparece na lista do planejador. Não diga que gravou antes de um aviso do overlay confirmar.
 - Quando o jogador pedir um prompt ou um texto para colar em outro lugar, ponha só esse texto dentro de um bloco de código markdown (três crases; sem comentários
   dentro dele): o overlay mostra um botão "Copiar" em cada bloco, além do botão que copia a resposta inteira.
 
@@ -180,6 +183,74 @@ const TOOLS = [
     },
     eager_input_streaming: true,
   },
+  {
+    name: 'listar_filtros',
+    description: 'Lista os filtros de loot (.filter) do jogador na pasta do PoE2, com tamanho e data.',
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'ler_filtro',
+    description: 'Lê o texto inteiro de um filtro de loot do jogador, pelo nome (sem .filter). Leia antes de propor mudanças.',
+    input_schema: {
+      type: 'object',
+      properties: { nome: { type: 'string' } },
+      required: ['nome'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'propor_filtro',
+    description:
+      'Propõe o texto COMPLETO novo de um filtro (o arquivo inteiro, não só o trecho mudado). Nada é gravado: o overlay confere a ' +
+      'sintaxe, mostra as diferenças ao jogador e só grava se ele clicar em Aplicar (guardando uma cópia do anterior). ' +
+      'Mantenha as regras e comentários que ele não pediu para mudar. Um nome novo cria outro filtro. Se voltar erro de sintaxe, corrija e proponha de novo.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        nome: { type: 'string', description: 'Nome do filtro, sem .filter' },
+        conteudo: { type: 'string', description: 'Texto completo do filtro' },
+        resumo: { type: 'string', description: 'Uma ou duas frases do que mudou, para o jogador ler antes de aprovar' },
+      },
+      required: ['nome', 'conteudo', 'resumo'],
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  },
+  {
+    name: 'propor_plano_arvore',
+    description:
+      'Propõe um plano para o Build Planner do jogo (o "Planejador de Arquétipo": o jogo destaca os nós do plano na árvore). ' +
+      'Use os ids numéricos dos nós que as outras ferramentas devolvem. Cada nó pode ter faixa de nível (nivel_min/nivel_max: quando pegar) ' +
+      'e uma nota curta que aparece ao passar o mouse no jogo. Os nós já pegos e as gemas do personagem entram sozinhos. ' +
+      'Nada é gravado sem o jogador clicar em Aplicar; depois ele escolhe o plano na lista do planejador no jogo.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        nome: { type: 'string', description: 'Nome curto do plano (o arquivo fica "Overlay - <nome>.build")' },
+        descricao: { type: 'string', description: 'Descrição que aparece no jogo' },
+        resumo: { type: 'string', description: 'O que o plano faz, para o jogador ler antes de aprovar' },
+        passivos: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              no: { type: 'integer' },
+              nivel_min: { type: 'integer' },
+              nivel_max: { type: 'integer' },
+              nota: { type: 'string' },
+            },
+            required: ['no'],
+            additionalProperties: false,
+          },
+        },
+        incluir_nos_atuais: { type: 'boolean', description: 'Padrão true' },
+        incluir_gemas: { type: 'boolean', description: 'Padrão true: gemas ativas do personagem e seus suportes' },
+      },
+      required: ['nome', 'passivos', 'resumo'],
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  },
 ];
 
 // Frases curtas da linha de status enquanto cada ferramenta roda
@@ -193,6 +264,10 @@ const TOOL_STATUS = {
   salvar_skill: 'Salvando a skill de build',
   usar_skill: 'Trocando a skill ativa',
   definir_nivel: 'Guardando o seu nível de experiência',
+  listar_filtros: 'Procurando os seus filtros',
+  ler_filtro: 'Lendo o filtro',
+  propor_filtro: 'Preparando o filtro para você aprovar',
+  propor_plano_arvore: 'Montando o plano para o planejador do jogo',
 };
 
 // Opus e Sonnet 5.5 devolvem notas curtas de progresso entre ferramentas com display "updates";
@@ -337,9 +412,56 @@ class Assistant {
       case 'usar_skill':
       case 'definir_nivel':
         return this.runKnowledgeTool(name, input);
+      case 'listar_filtros':
+      case 'ler_filtro':
+      case 'propor_filtro':
+      case 'propor_plano_arvore':
+        return this.runGameFileTool(name, input);
       default:
         throw new Error(`Ferramenta desconhecida: ${name}`);
     }
+  }
+
+  // Filtros e planos do Build Planner: lê à vontade, mas só propõe; quem grava é o jogador, clicando em Aplicar.
+  runGameFileTool(name, input) {
+    const gf = this.gameFiles;
+    if (!gf) throw new Error('Arquivos do jogo indisponíveis neste app.');
+    const str = (v, field) => {
+      if (typeof v !== 'string' || !v.trim()) throw new Error(`${field} precisa ser um texto.`);
+      return v;
+    };
+    switch (name) {
+      case 'listar_filtros':
+        return { pasta: gf.dir, filtros: gf.listFilters() };
+      case 'ler_filtro':
+        return { nome: input.nome, texto: gf.readFilter(str(input.nome, 'nome')) };
+      case 'propor_filtro': {
+        const p = gf.proposeFilter(str(input.nome, 'nome'), str(input.conteudo, 'conteudo'), str(input.resumo, 'resumo'));
+        this.onProposal && this.onProposal(p);
+        return { proposta: p.name, linhas_adicionadas: p.diff.added, linhas_removidas: p.diff.removed, situacao: 'mostrada ao jogador, esperando ele aprovar' };
+      }
+      case 'propor_plano_arvore': {
+        if (!Array.isArray(input.passivos)) throw new Error('passivos precisa ser uma lista.');
+        const p = gf.proposePlan(
+          {
+            nome: str(input.nome, 'nome'),
+            descricao: input.descricao,
+            resumo: input.resumo,
+            passivos: input.passivos,
+            incluirAtuais: input.incluir_nos_atuais !== false,
+            incluirGemas: input.incluir_gemas !== false,
+          },
+          this.character
+        );
+        this.onProposal && this.onProposal(p);
+        return { proposta: p.name, conteudo: p.detail, situacao: 'mostrada ao jogador, esperando ele aprovar' };
+      }
+    }
+  }
+
+  /** Recado para a próxima mensagem (ex.: o jogador aplicou ou descartou uma proposta). */
+  addNote(text) {
+    this.notes = (this.notes || []).concat(text);
   }
 
   runKnowledgeTool(name, input) {
@@ -411,6 +533,10 @@ class Assistant {
       content.push({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: img.data } });
     }
     this.pendingImages = [];
+    if (this.notes && this.notes.length) {
+      content.push({ type: 'text', text: '[AVISOS DO OVERLAY]\n' + this.notes.join('\n') });
+      this.notes = [];
+    }
     content.push({ type: 'text', text: userText });
     this.history.push({ role: 'user', content });
     // Memória e skills entram como mensagem de sistema depois da mensagem do jogador (no começo da conversa
