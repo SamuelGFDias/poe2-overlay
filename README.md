@@ -6,7 +6,14 @@ O app **não mexe no cliente do jogo**: é uma janela separada, como os overlays
 
 ## Primeira vez
 
-1. No PoE2: **Opções › Gráficos › Modo de exibição: Tela cheia em janela** (em tela cheia exclusiva nenhum overlay aparece).
+1. No PoE2: **Opções › Gráficos › Modo de exibição: Tela cheia em janela**. O jogo tem dois modos de tela cheia, e só esse funciona com o overlay (testado com o jogo aberto):
+
+   | Modo no jogo | Com o overlay |
+   |---|---|
+   | **Tela cheia em janela** (Windowed Fullscreen) | Funciona: o overlay aparece por cima e o jogo continua aberto atrás. |
+   | **Tela cheia** (exclusiva) | Não funciona: o jogo minimiza quando o overlay abre, porque o Windows minimiza jogos nesse modo sempre que outra janela pega o foco. |
+
+   O visual do jogo é o mesmo nos dois modos. Se o jogo estiver em tela cheia exclusiva, o overlay avisa no chat.
 2. Instale as dependências e abra o app:
    ```powershell
    npm install
