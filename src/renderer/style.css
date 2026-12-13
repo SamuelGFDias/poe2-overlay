@@ -94,6 +94,11 @@ ul.list .empty { color: var(--muted); font-size: 12px; background: transparent; 
 .msg { padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; word-wrap: break-word; }
 .msg.user { background: var(--gold); color: var(--on-gold); font-weight: 500; align-self: flex-end; max-width: 88%; border-radius: 14px 14px 4px 14px; }
 .msg.bot { padding: 1px 2px 1px 12px; border-left: 2px solid var(--gold); border-radius: 0; }
+.msg .shots { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.msg .shots img { height: 64px; max-width: 160px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(26, 19, 11, .35); cursor: zoom-in; display: block; }
+#panel { position: relative; }
+#lightbox { position: absolute; inset: 0; z-index: 20; background: rgba(8, 6, 4, .92); display: flex; align-items: center; justify-content: center; padding: 12px; cursor: zoom-out; border-radius: 12px; }
+#lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; box-shadow: 0 4px 24px rgba(0, 0, 0, .7); }
 .msg.err { color: var(--err); border: 1px solid var(--err); background: transparent; }
 .msg.sys { color: var(--muted); font-size: 12px; text-align: center; background: transparent; padding: 2px; }
 .msg.bot strong { color: var(--gold); }

@@ -83,15 +83,40 @@ function renderBot(el, text) {
   }
 }
 
-function add(kind, text) {
+function add(kind, text, images) {
   const el = document.createElement('div');
   el.className = 'msg ' + kind;
   if (kind === 'bot') renderBot(el, text);
   else el.textContent = text;
+  if (images && images.length) addShots(el, images);
   messages.appendChild(el);
   scrollToEnd(kind === 'user');
   return el;
 }
+
+// Miniaturas das imagens que foram junto com a mensagem; clique amplia
+function addShots(el, images) {
+  const box = document.createElement('div');
+  box.className = 'shots';
+  images.forEach((src, i) => {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = `Imagem ${i + 1} enviada`;
+    img.title = 'Clique para ampliar';
+    img.onclick = () => openLightbox(src);
+    box.appendChild(img);
+  });
+  el.prepend(box);
+}
+function openLightbox(src) {
+  $('lightbox-img').src = src;
+  $('lightbox').classList.remove('hidden');
+}
+function closeLightbox() {
+  $('lightbox').classList.add('hidden');
+  $('lightbox-img').removeAttribute('src');
+}
+$('lightbox').onclick = closeLightbox;
 
 function setSending(v) {
   sending = v;
@@ -141,7 +166,8 @@ async function sendText(text) {
     renderQueue();
     return;
   }
-  add('user', text);
+  const shots = $('pending').classList.contains('hidden') ? [] : await api.pendingImages();
+  add('user', text, shots);
   input.value = '';
   fitInput();
   $('pending').classList.add('hidden');
@@ -647,7 +673,10 @@ input.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') api.hide();
+  if (e.key !== 'Escape') return;
+  // com uma imagem ampliada, Esc fecha só ela
+  if (!$('lightbox').classList.contains('hidden')) return closeLightbox();
+  api.hide();
 });
 document.querySelectorAll('.quick button').forEach((b) => (b.onclick = () => sendText(b.dataset.q)));
 
@@ -696,7 +725,7 @@ async function openConversation(id) {
   messages.innerHTML = '';
   showPending([]);
   clearQueue();
-  for (const m of r.messages) if (m.kind !== 'bot' || (m.text || '').trim()) add(m.kind, m.text);
+  for (const m of r.messages) if (m.kind !== 'bot' || (m.text || '').trim()) add(m.kind, m.text, m.images);
   showView('chat');
   add('sys', 'Conversa reaberta. Continue de onde parou.');
   scrollToEnd(true);

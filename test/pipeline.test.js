@@ -508,3 +508,12 @@ test('nó que muda conforme a classe mostra a versão da classe do jogador', () 
   assert.match(witch.classVersion, /Elemental Force/);
   assert.equal(treeApi.describe(3823, 'Sorceress').name, 'Elemental Force');
 });
+
+test('conversa reaberta traz as imagens da mensagem', () => {
+  const { toDisplay } = require('../src/conversations');
+  const out = toDisplay([
+    { role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } }, { type: 'text', text: 'olha a árvore' }] },
+    { role: 'assistant', content: [{ type: 'text', text: 'Vi.' }] },
+  ]);
+  assert.deepStrictEqual(out[0], { kind: 'user', text: 'olha a árvore', images: ['data:image/png;base64,AAAA'] });
+});

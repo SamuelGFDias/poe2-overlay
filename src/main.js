@@ -538,6 +538,8 @@ ipcMain.handle('screenshot:paste', (_e, bytes) => {
   assistant.addImage(img.toPNG().toString('base64'), 'data:image/png;base64,' + img.resize({ width: Math.min(320, img.getSize().width) }).toPNG().toString('base64'));
   return { ok: true, items: assistant.pendingThumbs() };
 });
+// Imagens anexadas em tamanho cheio, para a mensagem enviada mostrar e ampliar
+ipcMain.handle('screenshot:full', () => assistant.pendingImages.map((i) => 'data:image/png;base64,' + i.data));
 ipcMain.handle('screenshot', async () => {
   try {
     await captureScreen();

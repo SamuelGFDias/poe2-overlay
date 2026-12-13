@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('overlay', {
   onPobTiming: on('pob:timing'),
   screenshot: () => ipcRenderer.invoke('screenshot'),
   pasteImage: (bytes) => ipcRenderer.invoke('screenshot:paste', bytes),
+  pendingImages: () => ipcRenderer.invoke('screenshot:full'),
   removeScreenshot: (index) => ipcRenderer.invoke('screenshot:remove', index),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setSettings: (s) => ipcRenderer.invoke('settings:set', s),

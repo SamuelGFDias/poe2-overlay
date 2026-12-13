@@ -24,8 +24,11 @@ function toDisplay(history) {
     if (msg.role === 'user') {
       const text = userText(msg);
       if (text === null) continue; // só resultados de ferramenta: a resposta continua
-      const hasImage = Array.isArray(msg.content) && msg.content.some((b) => b.type === 'image');
-      out.push({ kind: 'user', text: hasImage ? `[print anexado] ${text}` : text });
+      // Imagens que foram junto (print, colada ou arrastada): voltam para a tela como miniaturas
+      const images = (Array.isArray(msg.content) ? msg.content : [])
+        .filter((b) => b.type === 'image' && b.source && b.source.type === 'base64')
+        .map((b) => `data:${b.source.media_type || 'image/png'};base64,${b.source.data}`);
+      out.push(images.length ? { kind: 'user', text, images } : { kind: 'user', text });
       bot = null;
     } else if (msg.role === 'assistant') {
       const text = (msg.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
