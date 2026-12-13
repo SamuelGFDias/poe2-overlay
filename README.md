@@ -23,7 +23,7 @@ Este produto não é afiliado nem endossado pela Grinding Gear Games de forma al
    ```
 3. Chave da API da Anthropic, em uma destas formas:
    - **1Password (recomendado)**: copie `config.local.example.json` para `config.local.json` e ponha nele a referência da chave (aqui usamos `op://Dev/POE2_MOD/credencial`). Esse arquivo guarda só a referência e não vai para o Git. Quando o app abre, ele lê a chave com o 1Password CLI (`op read`), e a chave nunca é gravada em arquivo. Com a conta de serviço do 1Password (`OP_SERVICE_ACCOUNT_TOKEN` no ambiente do usuário do Windows), ele lê a chave sem pedir Windows Hello, mesmo se for aberto por um terminal antigo. Sem conta de serviço, o 1Password pede aprovação, e o overlay só aparece depois que você aprova, para não ficar na frente da janela do Windows Hello. Também dá para colar outra referência `op://...` nas configurações.
-   - Colar a chave nas configurações (ícone de ajustes): ela fica guardada criptografada pelo Windows.
+   - Colar a chave na aba **Ajustes**: ela fica guardada criptografada pelo Windows.
    - A variável `ANTHROPIC_API_KEY` ou o login do `ant auth login`.
 
 ## Abrir pelo menu Iniciar e junto com o jogo
@@ -56,6 +56,16 @@ Dica: para o ícone ficar sempre visível, arraste-o da setinha **^** para a bar
 
 Se outro programa já usar o atalho padrão, o overlay usa o próximo livre: Ctrl+Shift+Space, Ctrl+Alt+Space ou Ctrl+Shift+F1 (a Steam costuma capturar o F1) para mostrar/esconder, e Ctrl+Alt+S ou Ctrl+Shift+F2 para o print. A mensagem de boas-vindas mostra quais ficaram ativos.
 
+## As abas
+
+Embaixo ficam cinco abas; no topo, só print, nova conversa e fechar.
+
+- **Chat**: a conversa. Uma faixa no topo mostra o personagem e a resistência mais fraca; clicar nela abre a aba Personagem. Os atalhos ficam acima do campo.
+- **Personagem**: vida, ES, DPS, passivas e as resistências em barras (em vermelho abaixo de 30%), os personagens da sua conta, o botão **Do PoB2** e o campo para colar código ou link.
+- **Conhecimento**: skills de build, skills do overlay e memória.
+- **Histórico**: conversas anteriores.
+- **Ajustes**: modelo, esforço, chave da API, idioma, penalidade de resistência e experiência. Cada mudança vale na hora, sem botão Salvar.
+
 ## Como carregar o personagem
 
 O PoE2 não libera mais o perfil público sem login OAuth registrado na GGG, então o overlay usa uma destas opções:
@@ -66,7 +76,7 @@ O PoE2 não libera mais o perfil público sem login OAuth registrado na GGG, ent
 
   O login na GGG é feito pelo próprio PoB2; o overlay não usa esse login, só lê o arquivo.
 
-  **Botão Personagens (importa sem você abrir o PoB2):** o overlay comanda a janela do PoB2 por você, com os mesmos cliques que você faria. Quem fala com a GGG continua sendo o PoB2, com o login dele.
+  **Aba Personagem › Personagens da sua conta (importa sem você abrir o PoB2):** o overlay comanda a janela do PoB2 por você, com os mesmos cliques que você faria. Quem fala com a GGG continua sendo o PoB2, com o login dele.
   1. Clique em **Personagens** › **Atualizar lista**. O overlay sai da frente, abre o PoB2, aperta *Start* na importação e mostra os seus personagens de todas as ligas: nome, ascendência, nível e liga. O último jogado fica destacado. Leva uns 7 a 8 segundos, quase tudo o próprio PoB2 abrindo.
   2. Clique em **Importar** no personagem. O PoB2 escolhe a liga *All*, procura o personagem pelo nome, importa árvore, jewels, itens e gemas, confirma o aviso, salva (Ctrl+S) e fica minimizado. O overlay volta já com a build nova em cerca de **5 segundos**.
 
@@ -89,7 +99,7 @@ A última build carregada volta sozinha quando o app abre.
 O PoE2 tira resistência elemental (Fogo, Frio e Elétrica) conforme você avança: 0% no Ato 1 até -60% no fim do jogo. O PoB2 guarda essa escolha na aba *Configuration* (*Elemental Resistance penalty*) e, se a build não define nada, calcula com -60%. Por isso um personagem no começo da campanha aparecia com resistências negativas.
 
 - Se a build define a penalidade no PoB2, o overlay usa a dela. Mude no PoB2, salve, e o overlay acompanha.
-- Se a build não define, vale a escolha da engrenagem › **Penalidade de resistência** (padrão: Ato 1, sem penalidade).
+- Se a build não define, vale a escolha da aba **Ajustes** › **Onde você está** (penalidade de resistência) (padrão: Ato 1, sem penalidade).
 - O assistente recebe as duas leituras lado a lado, por exemplo: `agora: Fogo 7% ... | no fim do jogo: Fogo -53%`.
 
 Os valores por ato vêm do PoB2 0.25.0. Se a GGG mudar, dá para pôr outro número em `resistPenalty` no `config.json` do overlay. Nenhum outro status é recalculado.
@@ -113,7 +123,7 @@ Os valores por ato vêm do PoB2 0.25.0. Se a GGG mudar, dá para pôr outro núm
 
 ## Idioma do jogo
 
-Na engrenagem, **Idioma do seu jogo** (padrão: Português) faz o assistente citar itens, bases, gemas, únicos, moedas e modificadores com o nome oficial em português, como aparecem no jogo, com o nome em inglês entre parênteses na primeira vez (o PoB2 e os filtros usam inglês).
+Na aba **Ajustes**, **Idioma do jogo** (padrão: Português) faz o assistente citar itens, bases, gemas, únicos, moedas e modificadores com o nome oficial em português, como aparecem no jogo, com o nome em inglês entre parênteses na primeira vez (o PoB2 e os filtros usam inglês).
 
 - Os nomes vêm dos dados públicos de trade da GGG em inglês e português (`data/i18n-pt.json`). O bloco do personagem já leva o glossário das gemas, itens e modificadores dele, e o assistente consulta os outros com a ferramenta `traduzir_nomes`.
 - As passivas da árvore não estão nesses dados: o assistente usa o nome em inglês e marca quando traduzir por conta própria.
@@ -157,11 +167,11 @@ Enquanto o assistente responde, você pode continuar mandando mensagens (Enter o
 
 ## Histórico de conversas
 
-O botão de relógio no topo mostra as conversas anteriores (as 40 mais recentes), com data, quantidade de mensagens e o personagem da época. **Abrir** volta para a conversa e você continua de onde parou; **Apagar** remove. Cada conversa é salva depois de cada resposta em `%APPDATA%\poe2-overlay\conversations`. Ao reabrir, o personagem daquela conversa volta junto; se quiser usar o personagem atualizado, carregue a build de novo.
+A aba **Histórico** mostra as conversas anteriores (as 40 mais recentes), com data, quantidade de mensagens e o personagem da época. **Abrir** volta para a conversa e você continua de onde parou; **Apagar** remove. Cada conversa é salva depois de cada resposta em `%APPDATA%\poe2-overlay\conversations`. Ao reabrir, o personagem daquela conversa volta junto; se quiser usar o personagem atualizado, carregue a build de novo.
 
 ## Nível de experiência
 
-Na engrenagem, **Sua experiência no PoE2** muda o quanto o assistente explica:
+Na aba **Ajustes**, **Sua experiência** muda o quanto o assistente explica:
 
 | Nível | Como ele responde |
 |---|---|
@@ -180,11 +190,11 @@ O assistente aprende o seu jeito de jogar e guarda isso no seu PC (`%APPDATA%\po
 - **Skills de build**: guias reutilizáveis com o seu estilo, por exemplo "Lich de minions barato" com objetivo, prioridades de defesa e dano, notáveis e gemas desejados ou proibidos, ordem de progressão e orçamento. Clique em **Criar skill de build**: o assistente faz as perguntas, mostra um resumo e salva depois que você aprovar. A skill ativa orienta todas as sugestões e aparece embaixo do personagem. Para mudar uma skill, peça a mudança no chat.
 - Na tela de ajustes dá para ativar, desativar e apagar skills e apagar itens da memória.
 
-Por dentro: a memória e a skill ativa vão para o Claude como mensagem de sistema no começo de cada conversa e quando mudam pela tela de ajustes. O prompt fixo não muda, então o cache continua valendo. O assistente tem as ferramentas `lembrar_preferencia`, `esquecer_preferencia`, `salvar_skill` e `usar_skill`. Chaves, senhas e dados pessoais não devem ir para a memória.
+Por dentro: a memória e a skill ativa vão para o Claude como mensagem de sistema no começo de cada conversa e quando mudam pela aba Conhecimento. O prompt fixo não muda, então o cache continua valendo. O assistente tem as ferramentas `lembrar_preferencia`, `esquecer_preferencia`, `salvar_skill` e `usar_skill`. Chaves, senhas e dados pessoais não devem ir para a memória.
 
 ## Custos e modelo
 
-Cada mensagem usa a API da Anthropic e é cobrada por uso. Nas configurações dá para escolher o modelo e o esforço:
+Cada mensagem usa a API da Anthropic e é cobrada por uso. Na aba **Ajustes** dá para escolher o modelo e o esforço:
 
 - **Opus 5.5** (padrão): a melhor análise.
 - **Sonnet 5.5**: mais barato.
@@ -223,7 +233,7 @@ npm run build-tree
 - `src/gameFiles.js`: filtros de loot e planos do Build Planner (propõe, confere, grava só com aprovação e guarda cópia)
 - `src/resists.js`: penalidade de resistência por ato (lê a opção `resistancePenalty` da build do PoB2)
 - `src/pobFolder.js`: leitura das builds salvas pelo Path of Building 2 instalado
-- `src/pobControl.js` e `src/pobAutomation.js`: botão Personagens, que comanda a janela do PoB2 (cliques e teclas via user32.dll, com o koffi) e lê a lista de personagens que ele grava
+- `src/pobControl.js` e `src/pobAutomation.js`: personagens da conta (aba Personagem), que comanda a janela do PoB2 (cliques e teclas via user32.dll, com o koffi) e lê a lista de personagens que ele grava
 - `scripts/build-tree.js`: gera `data/tree.json` a partir dos dados do PoB2
 - `test/`: testes (`npm test`)
 - `.claude/skills/`: skills do Claude Code para configurar e manter o overlay

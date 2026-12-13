@@ -246,7 +246,7 @@ function watchGame() {
 // Sem escolha, Ato 1 (sem penalidade); o bloco do personagem mostra também a leitura do fim do jogo.
 const resistSetting = (cfg) => (Number.isFinite(cfg.resistPenalty) ? cfg.resistPenalty : 0);
 
-async function loadBuild(text, { save = true } = {}) {
+async function loadBuild(text, { save = true, name = null } = {}) {
   const ch = await pob.loadCharacter(text);
   resists.applyResistPenalty(ch, resistSetting(readConfig()));
   assistant.setCharacter(ch);
@@ -255,7 +255,13 @@ async function loadBuild(text, { save = true } = {}) {
     cfg.lastBuild = String(text).trim();
     writeConfig(cfg);
   }
-  const info = {
+  const info = { ...charInfo(ch), name };
+  send('build:loaded', info);
+  return info;
+}
+// Resumo do personagem para a tela (aba Personagem e faixa do chat)
+function charInfo(ch) {
+  return {
     className: ch.className,
     ascendancy: ch.ascendancy,
     level: ch.level,
@@ -263,9 +269,9 @@ async function loadBuild(text, { save = true } = {}) {
     es: ch.stats.EnergyShield,
     dps: ch.stats.CombinedDPS || ch.stats.TotalDPS,
     nodes: ch.nodes.length,
+    resists: { fire: ch.stats.FireResist || 0, cold: ch.stats.ColdResist || 0, lightning: ch.stats.LightningResist || 0, chaos: ch.stats.ChaosResist || 0 },
+    resistPenalty: ch.resistPenalty ? ch.resistPenalty.value : null,
   };
-  send('build:loaded', info);
-  return info;
 }
 
 // ---------- Path of Building 2 instalado ----------
@@ -282,7 +288,7 @@ async function loadFromPob(file) {
         '(Import/Export Build › Import from website, entrando com a sua conta da GGG) e salve com Ctrl+S.'
     );
   }
-  const info = await loadBuild(pobFolder.readBuild(pick.file));
+  const info = await loadBuild(pobFolder.readBuild(pick.file), { name: pick.name });
   pobLoadedMtime = pick.mtime;
   return { ...info, pobName: pick.name };
 }
@@ -591,7 +597,10 @@ ipcMain.handle('settings:set', async (_e, s) => {
   if (s.resistPenalty !== undefined && Number.isFinite(Number(s.resistPenalty)) && Number(s.resistPenalty) !== resistSetting(cfg)) {
     cfg.resistPenalty = Number(s.resistPenalty);
     // Refaz as resistências do personagem carregado e manda o bloco atualizado na próxima pergunta
-    if (assistant.character) assistant.setCharacter(resists.applyResistPenalty(assistant.character, cfg.resistPenalty));
+    if (assistant.character) {
+      assistant.setCharacter(resists.applyResistPenalty(assistant.character, cfg.resistPenalty));
+      send('build:loaded', charInfo(assistant.character));
+    }
   }
   if (typeof s.experience === 'string' && knowledge && (s.experience || null) !== knowledge.data.experience) {
     try {

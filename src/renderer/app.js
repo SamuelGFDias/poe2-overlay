@@ -95,7 +95,9 @@ function add(kind, text) {
 
 function setSending(v) {
   sending = v;
-  $('btn-send').textContent = v ? 'Pôr na fila' : 'Enviar';
+  const b = $('btn-send');
+  b.classList.toggle('queue', v);
+  b.title = v ? 'Pôr na fila (vai quando a resposta terminar)' : 'Enviar';
 }
 
 // ---------- fila de mensagens ----------
@@ -135,11 +137,13 @@ async function sendText(text) {
   if (sending) {
     queue.push(text);
     input.value = '';
+    fitInput();
     renderQueue();
     return;
   }
   add('user', text);
   input.value = '';
+  fitInput();
   $('pending').classList.add('hidden');
   current = null;
   toolGroup = null; // a bolha da resposta aparece com o primeiro texto; até lá, a linha de status mostra o que está acontecendo
@@ -328,13 +332,65 @@ api.onError((msg) => {
   setSending(false);
 });
 
+// Resistência abaixo disso aparece em vermelho (o limite padrão é 75%)
+const RES_LOW = 30;
+const RES_INFO = [
+  ['fire', 'Fogo', '#e0785f'],
+  ['cold', 'Frio', '#6fb3e0'],
+  ['lightning', 'Elétrica', '#e8cf5a'],
+  ['chaos', 'Caos', '#b07ad8'],
+];
+let charName = null;
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
 function showChar(info) {
-  const parts = [`${info.className}${info.ascendancy ? ' / ' + info.ascendancy : ''}`, `nível ${info.level}`];
-  if (info.life) parts.push(`vida ${Math.round(info.life)}`);
-  if (info.es) parts.push(`ES ${Math.round(info.es)}`);
-  if (info.dps) parts.push(`DPS ${Math.round(info.dps).toLocaleString('pt-BR')}`);
-  parts.push(`${info.nodes} passivas`);
-  $('char-info').replaceChildren(icon('sword', 'icon'), document.createTextNode(parts.join(' · ')));
+  const cls = `${info.className}${info.ascendancy ? ' · ' + info.ascendancy : ''}`;
+  if (info.name) charName = info.name;
+  const name = charName || info.className;
+  const res = info.resists || null;
+  const weak = res ? RES_INFO.slice(0, 3).filter(([k]) => res[k] < RES_LOW).sort((a, b) => res[a[0]] - res[b[0]])[0] : null;
+  // faixa do chat: nome, nível e o ponto mais fraco
+  const strip = $('char-info');
+  strip.replaceChildren(el('b', '', name), document.createTextNode(` ${info.className} ${info.level}`));
+  if (weak) strip.append(el('span', 'weak', ` · ${weak[1].toLowerCase()} ${res[weak[0]]}%`));
+  strip.title = `${name} · ${cls} · nível ${info.level}`;
+  // aba Personagem
+  $('char-hero').classList.remove('empty');
+  $('hero-avatar').textContent = (info.className || '?')[0];
+  $('hero-name').textContent = name;
+  $('hero-sub').textContent = `${cls} · nível ${info.level}`;
+  const stats = [
+    [info.life, 'Vida'],
+    [info.es, 'ES'],
+    [info.dps, 'DPS'],
+    [info.nodes, 'Passivas'],
+  ];
+  $('hero-stats').replaceChildren(
+    ...stats.map(([v, k]) => {
+      const d = el('div', 'stat');
+      d.append(el('div', 'v', v ? Math.round(v).toLocaleString('pt-BR') : '–'), el('div', 'k', k));
+      return d;
+    })
+  );
+  const box = $('hero-res');
+  box.replaceChildren();
+  if (res) {
+    for (const [k, label, color] of RES_INFO) {
+      const v = Math.round(res[k] || 0);
+      const row = el('div', 'rb');
+      const bar = el('span', 'bar');
+      const fill = el('i');
+      fill.style.width = `${Math.max(0, Math.min(100, (v / 75) * 100))}%`;
+      fill.style.background = color;
+      bar.appendChild(fill);
+      row.append(el('span', 'l', label), bar, el('span', 'v' + (v < RES_LOW && k !== 'chaos' ? ' low' : ''), `${v}%`));
+      box.appendChild(row);
+    }
+  }
 }
 api.onBuild((info) => {
   showChar(info);
@@ -344,8 +400,10 @@ api.onStatus((s) => {
   if (s.kind === 'tip') add('sys', s.text);
   if (s.kind === 'pob') add('sys', `Build atualizada pelo Path of Building 2 (${s.name}). Ela vai junto com a próxima mensagem.`);
   if (s.kind === 'screenshot') {
+    showView('chat');
     showPending(s.items);
     if (!input.value) input.value = 'Leia este print do meu personagem e me diga o que melhorar.';
+    fitInput();
     input.focus();
   }
 });
@@ -403,8 +461,12 @@ async function loadBuild(promise) {
   $('btn-load').disabled = false;
   if (res.ok) {
     $('build-input').value = '';
+    showView('chat');
     add('sys', 'Personagem carregado. Ele vai junto com a próxima mensagem.');
-  } else add('err', res.error);
+  } else {
+    showView('chat');
+    add('err', res.error);
+  }
 }
 // Campo vazio: tenta a área de transferência (o código do PoB2 costuma estar copiado)
 $('btn-load').onclick = () => {
@@ -438,7 +500,8 @@ function renderCharacters(list) {
     small.textContent = `${c.className} nível ${c.level} · ${c.league}${c.current ? ' · último jogado' : ''}`;
     txt.appendChild(small);
     const btn = document.createElement('button');
-    btn.textContent = 'Importar';
+    btn.textContent = c.current ? 'Atualizar' : 'Importar';
+    if (!c.current) btn.className = 'primary';
     btn.onclick = () => importCharacter(c.name);
     li.append(txt, btn);
     ul.appendChild(li);
@@ -446,7 +509,7 @@ function renderCharacters(list) {
 }
 function setPobWorking(v) {
   pobWorking = v;
-  for (const b of document.querySelectorAll('#chars button, #btn-chars')) b.disabled = v;
+  for (const b of document.querySelectorAll('#chars-list button, #btn-chars-refresh')) b.disabled = v;
 }
 async function refreshCharacters() {
   if (pobWorking) return;
@@ -464,17 +527,15 @@ async function importCharacter(name) {
   const r = await api.pobImport(name);
   setPobWorking(false);
   if (r.ok) {
-    $('chars').classList.add('hidden');
+    charName = name;
+    showView('chat');
     add('sys', `${name} importado pelo PoB2 e carregado. Ele vai junto com a próxima mensagem.`);
   } else add('err', r.error);
 }
-$('btn-chars').onclick = async () => {
-  const box = $('chars');
-  box.classList.toggle('hidden');
-  if (box.classList.contains('hidden')) return;
+async function loadCharacterList() {
   const r = await api.pobCharacters(false);
   renderCharacters(r.ok ? r.characters : []);
-};
+}
 $('btn-chars-refresh').onclick = refreshCharacters;
 api.onPobStep((text) => {
   if (!sending) setStatus(text);
@@ -484,6 +545,12 @@ $('btn-clip').onclick = (e) => {
   loadBuild(api.loadFromClipboard());
 };
 
+function fitInput() {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight + 2, 140) + 'px';
+  input.style.overflowY = input.scrollHeight > 140 ? 'auto' : 'hidden';
+}
+input.addEventListener('input', fitInput);
 $('composer').addEventListener('submit', (e) => {
   e.preventDefault();
   sendText(input.value);
@@ -507,7 +574,7 @@ $('btn-new').onclick = async () => {
   clearQueue();
   stickToBottom = true;
   updateBottomButton();
-  $('history').classList.add('hidden');
+  showView('chat');
   add('sys', 'Nova conversa.');
 };
 
@@ -545,22 +612,49 @@ async function openConversation(id) {
   showPending([]);
   clearQueue();
   for (const m of r.messages) if (m.kind !== 'bot' || (m.text || '').trim()) add(m.kind, m.text);
+  showView('chat');
   add('sys', 'Conversa reaberta. Continue de onde parou.');
-  $('history').classList.add('hidden');
   scrollToEnd(true);
 }
-$('btn-history').onclick = async () => {
-  const panel = $('history');
-  panel.classList.toggle('hidden');
-  if (!panel.classList.contains('hidden')) {
-    $('settings').classList.add('hidden');
-    const r = await api.listConversations();
-    if (r.ok) showHistory(r);
-  }
-};
+async function loadHistory() {
+  const r = await api.listConversations();
+  if (r.ok) showHistory(r);
+}
 $('btn-shot').onclick = async () => {
   const r = await api.screenshot();
   if (!r.ok) add('err', r.error);
+};
+
+// ---------- abas ----------
+const VIEWS = {
+  chat: ['Assistente de build', 'Path of Exile 2'],
+  char: ['Personagem', 'vai junto com cada mensagem'],
+  kb: ['Conhecimento', 'o que o assistente sabe de você'],
+  history: ['Histórico', 'as 40 conversas mais recentes, no seu PC'],
+  settings: ['Ajustes', 'as mudanças valem na hora'],
+};
+let view = 'chat';
+function showView(name) {
+  if (!VIEWS[name]) return;
+  view = name;
+  for (const k of Object.keys(VIEWS)) $('view-' + k).classList.toggle('hidden', k !== name);
+  for (const b of document.querySelectorAll('#nav button')) b.classList.toggle('on', b.dataset.view === name);
+  $('view-title').textContent = VIEWS[name][0];
+  $('view-sub').textContent = VIEWS[name][1];
+  if (name === 'chat') {
+    scrollToEnd();
+    input.focus();
+  }
+  if (name === 'char') loadCharacterList();
+  if (name === 'kb') refreshKnowledge();
+  if (name === 'history') loadHistory();
+  if (name === 'settings') refreshSettings();
+}
+for (const b of document.querySelectorAll('#nav button')) b.onclick = () => showView(b.dataset.view);
+$('char-strip').onclick = () => showView('char');
+$('btn-new-skill').onclick = () => {
+  showView('chat');
+  sendText('Quero criar uma skill de build com o meu estilo de jogo. Me faça as perguntas necessárias.');
 };
 
 // ---------- memória e skills ----------
@@ -580,6 +674,7 @@ function kbItem(main, sub, buttons, active) {
   for (const [label, fn] of buttons) {
     const b = document.createElement('button');
     b.textContent = label;
+    if (label === 'Apagar') b.className = 'danger';
     b.onclick = fn;
     li.appendChild(b);
   }
@@ -634,8 +729,8 @@ async function refreshSettings() {
   sel.value = String(s.resistPenalty);
   $('resist-state').textContent =
     s.resistPenaltyBuild !== null && s.resistPenaltyBuild !== undefined
-      ? `A build carregada define a penalidade no PoB2 (${s.resistPenaltyBuild}%), e ela vale no lugar desta.`
-      : 'Vale quando a build não define a penalidade na aba Configuration do PoB2. O assistente vê também a leitura do fim do jogo.';
+      ? `A build define ${s.resistPenaltyBuild}% no PoB2 e vale no lugar desta`
+      : 'Penalidade de resistência';
   $('key-state').textContent = s.hasKey
     ? 'Chave salva (criptografada pelo Windows).'
     : s.keyRef
@@ -644,24 +739,40 @@ async function refreshSettings() {
   s.hasKey = s.hasKey || !!s.keyRef;
   return s;
 }
-$('btn-settings').onclick = () => {
-  $('settings').classList.toggle('hidden');
-  $('history').classList.add('hidden');
-  refreshSettings();
-  refreshKnowledge();
-};
-$('btn-save').onclick = async () => {
-  const key = $('set-key').value;
-  const r = await api.setSettings({ apiKey: key ? key : undefined, model: $('set-model').value, effort: $('set-effort').value, resistPenalty: Number($('set-resist').value), gameLanguage: $('set-lang').value, experience: $('set-experience').value });
-  $('set-key').value = '';
-  if (!r.ok) return add('err', r.error);
+// Cada ajuste salva assim que muda (sem botão Salvar)
+let savedTimer = null;
+function settingsSaved(ok, error) {
+  const n = $('settings-saved');
+  clearTimeout(savedTimer);
+  n.classList.toggle('ok', ok);
+  n.textContent = ok ? 'Salvo.' : 'Não salvou: ' + error;
+  savedTimer = setTimeout(() => {
+    n.classList.remove('ok');
+    n.textContent = 'As mudanças valem na hora.';
+  }, 2500);
+}
+async function saveSetting(patch) {
+  const r = await api.setSettings(patch);
+  settingsSaved(r.ok, r.error);
   await refreshSettings();
-  $('settings').classList.add('hidden');
-  add('sys', 'Configurações salvas.');
+}
+$('set-model').onchange = (e) => saveSetting({ model: e.target.value });
+$('set-effort').onchange = (e) => saveSetting({ effort: e.target.value });
+$('set-lang').onchange = (e) => saveSetting({ gameLanguage: e.target.value });
+$('set-resist').onchange = (e) => saveSetting({ resistPenalty: Number(e.target.value) });
+$('set-experience').onchange = (e) => saveSetting({ experience: e.target.value });
+$('btn-save-key').onclick = async () => {
+  const key = $('set-key').value.trim();
+  if (!key) return settingsSaved(false, 'cole a chave ou a referência op:// primeiro.');
+  $('set-key').value = '';
+  await saveSetting({ apiKey: key });
 };
+$('set-key').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') $('btn-save-key').click();
+});
 $('btn-clear-key').onclick = async () => {
-  await api.setSettings({ apiKey: '' });
-  refreshSettings();
+  if (!confirm('Apagar a chave salva?')) return;
+  await saveSetting({ apiKey: '' });
 };
 
 api.onHotkeys(({ toggle, screenshot }) => {
@@ -677,7 +788,7 @@ api.onHotkeys(({ toggle, screenshot }) => {
 (async () => {
   refreshKnowledge();
   const s = await refreshSettings();
-  if (!s.hasKey) $('settings').classList.remove('hidden');
+  if (!s.hasKey) showView('settings');
 })();
 
 // ---------- voz para texto (Whisper no seu PC) ----------
@@ -744,6 +855,7 @@ async function stopRecording() {
   if (!r.ok) return add('err', r.error);
   if (!r.text) return add('sys', 'Não ouvi nada. Fale um pouco mais perto do microfone e tente de novo.');
   input.value = input.value.trim() ? input.value.trimEnd() + ' ' + r.text : r.text;
+  fitInput();
   input.focus();
   input.setSelectionRange(input.value.length, input.value.length);
 }
