@@ -75,7 +75,7 @@ function renderBot(el, text) {
     const code = pre.querySelector('code') || pre;
     pre.appendChild(copyButton('Copiar só este bloco', () => code.textContent, 'copy-block'));
   }
-  if (text) {
+  if (text && text.trim()) {
     const bar = document.createElement('div');
     bar.className = 'msg-actions';
     bar.appendChild(copyButton('Copiar a resposta inteira', () => el._raw, 'copy-msg'));
@@ -161,8 +161,10 @@ async function sendText(text) {
 }
 
 api.onDelta((d) => {
-  if (!current) current = add('bot', '');
   currentText += d;
+  // só espaço/quebra de linha antes de uma ferramenta não vira bolha (senão sobra uma caixa vazia com "Copiar")
+  if (!currentText.trim()) return;
+  if (!current) current = add('bot', '');
   renderBot(current, currentText);
   scrollToEnd();
 });
@@ -495,7 +497,7 @@ async function openConversation(id) {
   messages.innerHTML = '';
   showPending([]);
   clearQueue();
-  for (const m of r.messages) add(m.kind, m.text);
+  for (const m of r.messages) if (m.kind !== 'bot' || (m.text || '').trim()) add(m.kind, m.text);
   add('sys', 'Conversa reaberta. Continue de onde parou.');
   $('history').classList.add('hidden');
   scrollToEnd(true);
