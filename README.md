@@ -64,7 +64,7 @@ Embaixo ficam cinco abas; no topo, só print, nova conversa e fechar.
 - **Personagem**: vida, ES, DPS, passivas e as resistências em barras (em vermelho abaixo de 30%), os personagens da sua conta, o botão **Do PoB2** e o campo para colar código ou link.
 - **Conhecimento**: skills de build, skills do overlay e memória.
 - **Histórico**: conversas anteriores.
-- **Ajustes**: modelo, esforço, chave da API, transparência do fundo (de 30% a 100% de opacidade; o texto e os cartões continuam sólidos), idioma, penalidade de resistência e experiência. Cada mudança vale na hora, sem botão Salvar.
+- **Ajustes**: modelo, esforço, chave da API, transparência do fundo (de 30% a 100% de opacidade, no fundo e nos cartões; o texto e os botões dourados continuam sólidos), idioma, penalidade de resistência e experiência. Cada mudança vale na hora, sem botão Salvar.
 
 ## Como carregar o personagem
 

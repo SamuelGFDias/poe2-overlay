@@ -1,10 +1,12 @@
 :root {
   --alpha: 0.93;
   --bg: rgba(16, 13, 10, var(--alpha));
-  --panel: rgba(30, 24, 18, 0.95);
-  --surface: #1c1610;
-  --surface-2: #241c13;
-  --field: #120e0a;
+  --panel: rgba(30, 24, 18, var(--alpha));
+  /* cartões e campos seguem a transparência do fundo, um pouco mais sólidos */
+  --card-alpha: min(1, calc(var(--alpha) + .05));
+  --surface: rgba(28, 22, 16, var(--card-alpha));
+  --surface-2: rgba(36, 28, 19, var(--card-alpha));
+  --field: rgba(18, 14, 10, var(--card-alpha));
   --line: #4a3b28;
   --line-soft: #2e251a;
   --gold: #c8a464;
@@ -61,7 +63,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .sec { font-size: 11px; color: var(--muted); letter-spacing: .6px; text-transform: uppercase; font-weight: 600; margin-top: 8px; }
 .sec-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .sec-row .sec { flex: 1; margin: 0; }
-.badge { font-size: 10px; padding: 1px 6px; border-radius: 4px; background: #2f2618; color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: .4px; white-space: nowrap; }
+.badge { font-size: 10px; padding: 1px 6px; border-radius: 4px; background: rgba(47, 38, 24, var(--card-alpha)); color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: .4px; white-space: nowrap; }
 
 /* ---------- listas e blocos ---------- */
 ul.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -73,7 +75,7 @@ ul.list li button { font-size: 12px; padding: 3px 10px; border-radius: 999px; ba
 ul.list li button.primary { background: var(--gold); color: var(--on-gold); }
 ul.list li button.danger:hover { border-color: var(--err); color: var(--err); }
 ul.list .empty { color: var(--muted); font-size: 12px; background: transparent; padding: 2px 0; border: 0; }
-.tile-ic { width: 30px; height: 30px; border-radius: 9px; background: #2a2117; color: var(--gold); display: flex; align-items: center; justify-content: center; flex: none; }
+.tile-ic { width: 30px; height: 30px; border-radius: 9px; background: rgba(42, 33, 23, var(--card-alpha)); color: var(--gold); display: flex; align-items: center; justify-content: center; flex: none; }
 .tile.dashed { background: transparent; border: 1px dashed var(--line); cursor: pointer; font: inherit; }
 .tile.dashed:hover { border-color: var(--gold); }
 
@@ -160,7 +162,7 @@ ul.list .empty { color: var(--muted); font-size: 12px; background: transparent; 
 @keyframes rec { 50% { box-shadow: 0 0 0 4px rgba(192, 57, 43, .35); } }
 
 /* ---------- personagem ---------- */
-.hero { border-radius: 14px; padding: 14px; background: linear-gradient(160deg, #2a2015, #15110c); border: 1px solid #3a2e20; display: flex; flex-direction: column; gap: 12px; }
+.hero { border-radius: 14px; padding: 14px; background: linear-gradient(160deg, rgba(42, 32, 21, var(--card-alpha)), rgba(21, 17, 12, var(--card-alpha))); border: 1px solid #3a2e20; display: flex; flex-direction: column; gap: 12px; }
 .hero-top { display: flex; gap: 12px; align-items: center; }
 .grow { flex: 1; min-width: 0; }
 .avatar { width: 46px; height: 46px; border-radius: 13px; background: radial-gradient(circle at 35% 30%, #6a4b2a, #2a1f14); border: 1px solid var(--gold); color: var(--gold); font-weight: 800; font-size: 19px; display: flex; align-items: center; justify-content: center; flex: none; }
@@ -168,7 +170,7 @@ ul.list .empty { color: var(--muted); font-size: 12px; background: transparent; 
 .hero-sub { color: var(--muted); font-size: 12px; }
 .hero.empty .stats, .hero.empty .res { display: none; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.stat { background: rgba(12, 10, 7, .7); border-radius: 10px; padding: 7px 4px; text-align: center; }
+.stat { background: rgba(12, 10, 7, calc(var(--alpha) * .75)); border-radius: 10px; padding: 7px 4px; text-align: center; }
 .stat .v { font-size: 15px; font-weight: 700; }
 .stat .k { font-size: 10.5px; color: var(--muted); }
 .res { display: flex; flex-direction: column; gap: 6px; }
@@ -210,7 +212,7 @@ ul.list .empty { color: var(--muted); font-size: 12px; background: transparent; 
 .proposal { border-radius: 12px; background: var(--surface); border: 1px solid var(--gold); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .proposal-title { color: var(--gold); font-weight: 600; }
 .proposal pre { max-height: 220px; overflow: auto; font-size: 11px; white-space: pre; margin: 4px 0 0; }
-.proposal pre.diff { background: #0d0a07; border: 1px solid var(--line-soft); border-radius: 8px; padding: 6px 0; font-family: Consolas, 'Cascadia Mono', monospace; line-height: 1.45; }
+.proposal pre.diff { background: rgba(13, 10, 7, var(--card-alpha)); border: 1px solid var(--line-soft); border-radius: 8px; padding: 6px 0; font-family: Consolas, 'Cascadia Mono', monospace; line-height: 1.45; }
 .proposal pre.diff span { display: block; padding: 0 8px; min-width: max-content; }
 .proposal pre.diff .add { color: #9fdc8f; background: rgba(60, 140, 60, .18); }
 .proposal pre.diff .del { color: #f09a8c; background: rgba(170, 60, 50, .2); }
