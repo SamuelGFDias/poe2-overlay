@@ -540,6 +540,25 @@ $('btn-chars-refresh').onclick = refreshCharacters;
 api.onPobStep((text) => {
   if (!sending) setStatus(text);
 });
+// Quanto levou cada passo do PoB2 (para saber se a demora é dele ou do overlay)
+const secs = (ms) => (ms / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s';
+api.onPobTiming(({ ok, total, steps }) => {
+  if (!steps || !steps.length) return;
+  const g = { calls: steps.map((s) => ({ label: s.label, detail: secs(s.ms) })) };
+  const d = document.createElement('details');
+  d.className = 'tool';
+  const sum = document.createElement('summary');
+  sum.textContent = `PoB2 ${ok ? 'levou' : 'parou depois de'} ${secs(total)} · ver tempo de cada passo`;
+  const ul = document.createElement('ul');
+  for (const c of g.calls) {
+    const li = document.createElement('li');
+    li.textContent = `${c.label}: ${c.detail}`;
+    ul.appendChild(li);
+  }
+  d.append(sum, ul);
+  $('messages').appendChild(d);
+  scrollToEnd();
+});
 $('btn-clip').onclick = (e) => {
   e.preventDefault();
   loadBuild(api.loadFromClipboard());

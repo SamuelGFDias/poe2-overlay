@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('overlay', {
   pobCharacters: (refresh) => ipcRenderer.invoke('pob:characters', { refresh }),
   pobImport: (name) => ipcRenderer.invoke('pob:import', name),
   onPobStep: on('pob:step'),
+  onPobTiming: on('pob:timing'),
   screenshot: () => ipcRenderer.invoke('screenshot'),
   removeScreenshot: (index) => ipcRenderer.invoke('screenshot:remove', index),
   getSettings: () => ipcRenderer.invoke('settings:get'),

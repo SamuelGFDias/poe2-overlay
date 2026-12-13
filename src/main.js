@@ -397,14 +397,36 @@ async function withPobInFront(fn) {
     if (wasVisible) showOverlay();
   }
 }
+// Marca quanto tempo cada passo da automação do PoB2 levou e manda o resumo para o chat
+function pobTimer() {
+  const t0 = Date.now();
+  const steps = [];
+  const close = () => {
+    const last = steps[steps.length - 1];
+    if (last && last.ms === undefined) last.ms = Date.now() - last.at;
+  };
+  return {
+    step(label) {
+      close();
+      if (label) steps.push({ label, at: Date.now() });
+      send('pob:step', label);
+    },
+    done(ok) {
+      close();
+      send('pob:timing', { ok, total: Date.now() - t0, steps: steps.map(({ label, ms }) => ({ label, ms })) });
+    },
+  };
+}
 function cachedCharacters() {
   const cfg = readConfig();
   return Array.isArray(cfg.pobCharacters) ? cfg.pobCharacters : pobAuto.readCharacterList(app.getPath('appData')) || [];
 }
 ipcMain.handle('pob:characters', async (_e, { refresh = false } = {}) => {
+  if (!refresh) return { ok: true, characters: cachedCharacters() };
+  const timer = pobTimer();
+  let ok = false;
   try {
-    if (!refresh) return { ok: true, characters: cachedCharacters() };
-    const res = await withPobInFront(() => pobAuto.runPob({ action: 'list' }, app.getPath('appData'), (t) => send('pob:step', t)));
+    const res = await withPobInFront(() => pobAuto.runPob({ action: 'list' }, app.getPath('appData'), (t) => timer.step(t)));
     if (!res.fresh) {
       // O PoB2 já estava aberto com a lista carregada: mostra a última lista conhecida
       const cached = cachedCharacters();
@@ -416,14 +438,18 @@ ipcMain.handle('pob:characters', async (_e, { refresh = false } = {}) => {
     const cfg = readConfig();
     cfg.pobCharacters = characters;
     writeConfig(cfg);
+    ok = true;
     return { ok: true, characters };
   } catch (e) {
     return { ok: false, error: e.message };
   } finally {
-    send('pob:step', null);
+    timer.step(null);
+    timer.done(ok);
   }
 });
 ipcMain.handle('pob:import', async (_e, name) => {
+  const timer = pobTimer();
+  let ok = false;
   try {
     const characters = cachedCharacters();
     const ch = characters.find((c) => c.name === name);
@@ -437,9 +463,10 @@ ipcMain.handle('pob:import', async (_e, name) => {
     };
     await withPobInFront(() =>
       pobAuto.runPob({ action: 'import', name: ch.name, allRow: pobAuto.allLeagueRow(characters), isSaved }, app.getPath('appData'), (t) =>
-        send('pob:step', t)
+        timer.step(t)
       )
     );
+    timer.step('Esperando o arquivo salvo e lendo a build');
     // O PoB2 salvou (Ctrl+S): carrega a build gravada agora
     let latest = null;
     for (let i = 0; i < 60; i++) {
@@ -451,11 +478,14 @@ ipcMain.handle('pob:import', async (_e, name) => {
       throw new Error('O PoB2 importou, mas não salvou a build. Na janela dele, aperte Ctrl+S (se pedir um nome, dê um) e tente de novo.');
     }
     await new Promise((r) => setTimeout(r, 250)); // termina de gravar
-    return { ok: true, info: await loadFromPob(latest.file), character: ch };
+    const info = await loadFromPob(latest.file);
+    ok = true;
+    return { ok: true, info, character: ch };
   } catch (e) {
     return { ok: false, error: e.message };
   } finally {
-    send('pob:step', null);
+    timer.step(null);
+    timer.done(ok);
   }
 });
 
