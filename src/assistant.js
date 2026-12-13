@@ -19,6 +19,11 @@ Como trabalhar:
   gemas, equipamentos e um resumo da árvore. Use esses números; não invente status que não estão lá.
 - Para qualquer sugestão de árvore de passivas, use as ferramentas (notaveis_proximos, buscar_passivas, caminho_ate_no, detalhes_dos_nos)
   em vez de confiar na memória: a árvore do PoE2 muda entre versões e os nomes e números das ferramentas são os da versão carregada.
+  As ferramentas já partem dos nós que o personagem carregado tem e usam a classe dele: alguns nós mudam de nome e efeito
+  conforme a classe (campo classVersion), então cite sempre o nome e o efeito que a ferramenta devolveu. Só recomende um nó
+  com o custo em pontos e o caminho vindos de notaveis_proximos ou caminho_ate_no. Se o jogador disser que não acha o nó ou que
+  a árvore dele está diferente, a build carregada pode estar desatualizada: peça para recarregar do PoB2 (aba Personagem)
+  ou mandar um print da árvore (Ctrl+V cola um recorte) em vez de insistir.
 - Se vier um print da tela do jogo, leia o que dá para ler (status, itens, árvore) e diga o que não ficou legível.
 - Se não houver personagem carregado, ajude mesmo assim e explique como carregar: atalho de print (Ctrl+Shift+S na tela do personagem)
   ou colar o código/link do Path of Building 2 (pobb.in ou poe.ninja).
@@ -304,11 +309,11 @@ const TOOLS = [
 
 // Frases curtas da linha de status enquanto cada ferramenta roda
 // Detalhe curto de cada chamada, para o chat mostrar o que foi consultado (agrupado quando há várias seguidas)
-function toolDetail(name, input) {
+function toolDetail(name, input, className = '') {
   const i = input && typeof input === 'object' ? input : {};
   const nodeName = (id) => {
     try {
-      return treeApi.describe(id).name || `nó ${id}`;
+      return treeApi.describe(id, className).name || `nó ${id}`;
     } catch {
       return `nó ${id}`;
     }
@@ -362,7 +367,7 @@ const UPDATES_BETA = 'thinking-display-updates-2026-08-18';
 const supportsUpdates = (model) => /^claude-(opus|sonnet)-5-5/.test(model);
 
 function characterBlock(ch, language = 'en') {
-  const summary = treeApi.allocatedSummary(ch.nodes);
+  const summary = treeApi.allocatedSummary(ch.nodes, ch.className);
   const topSmall = Object.entries(summary.smallNodeStats)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 25)
@@ -502,7 +507,7 @@ class Assistant {
         needChar();
         const max = Math.min(15, Math.max(1, Number.isInteger(input.max_pontos) ? input.max_pontos : 6));
         const filtro = typeof input.filtro === 'string' ? input.filtro : '';
-        return treeApi.nearbyNotables({ allocated: ch.nodes, ascendancy: ch.ascendancy, maxDist: max, query: filtro });
+        return treeApi.nearbyNotables({ allocated: ch.nodes, ascendancy: ch.ascendancy, className: ch.className, maxDist: max, query: filtro });
       }
       case 'buscar_passivas': {
         if (typeof input.consulta !== 'string' || !input.consulta.trim()) throw new Error('consulta precisa ser um texto.');
@@ -510,17 +515,18 @@ class Assistant {
           query: input.consulta,
           allocated: ch ? ch.nodes : [],
           ascendancy: ch ? ch.ascendancy : '',
+          className: ch ? ch.className : '',
           types: input.incluir_pequenos ? ['notable', 'keystone', 'jewel', 'small', 'attribute'] : ['notable', 'keystone', 'jewel'],
         });
       }
       case 'caminho_ate_no': {
         needChar();
         if (!Number.isInteger(input.node_id)) throw new Error('node_id precisa ser um número inteiro.');
-        return treeApi.pathToNode({ allocated: ch.nodes, ascendancy: ch.ascendancy, nodeId: input.node_id });
+        return treeApi.pathToNode({ allocated: ch.nodes, ascendancy: ch.ascendancy, className: ch.className, nodeId: input.node_id });
       }
       case 'detalhes_dos_nos': {
         if (!Array.isArray(input.node_ids) || !input.node_ids.every(Number.isInteger)) throw new Error('node_ids precisa ser uma lista de inteiros.');
-        return input.node_ids.slice(0, 40).map(treeApi.describe);
+        return input.node_ids.slice(0, 40).map((id) => treeApi.describe(id, ch ? ch.className : ''));
       }
       case 'lembrar_preferencia':
       case 'esquecer_preferencia':
@@ -721,7 +727,7 @@ class Assistant {
       if (message.stop_reason !== 'tool_use' || !toolUses.length) break;
 
       const results = toolUses.map((tu) => {
-        events.tool(tu.name, tu.input, toolDetail(tu.name, tu.input));
+        events.tool(tu.name, tu.input, toolDetail(tu.name, tu.input, this.character ? this.character.className : ''));
         status(TOOL_STATUS[tu.name] || 'Consultando');
         try {
           const input = tu.input && typeof tu.input === 'object' ? tu.input : JSON.parse(String(tu.input || '{}'));

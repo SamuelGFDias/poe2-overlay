@@ -44,8 +44,13 @@ function nodeType(n) {
     if (n.ascendancyName) out.a = n.ascendancyName;
     if (n.classesStart) out.cls = n.classesStart;
     if (n.options) {
-      // Nós de atributo/escolha: guarda o nome das opções
-      out.o = Object.values(n.options).map((o) => (o && o.name) || '').filter(Boolean);
+      // Versões do nó por classe (ex.: Elemental Force vira Power of the Dead para a Witch): nome e status de cada uma
+      out.o = {};
+      for (const [key, o] of Object.entries(n.options)) {
+        if (!o || !o.name) continue;
+        out.o[key] = { n: o.name };
+        if (o.stats && o.stats.length) out.o[key].s = o.stats.flatMap((s) => String(s).split('\n'));
+      }
     }
     out.c = (n.connections || []).map((c) => c.id);
     nodes[id] = out;

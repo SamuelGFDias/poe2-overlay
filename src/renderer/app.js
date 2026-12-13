@@ -570,6 +570,24 @@ function fitInput() {
   input.style.overflowY = input.scrollHeight > 140 ? 'auto' : 'hidden';
 }
 input.addEventListener('input', fitInput);
+// Ctrl+V com imagem (ex.: recorte do Win+Shift+S): anexa como print
+document.addEventListener('paste', async (e) => {
+  const items = [...(e.clipboardData ? e.clipboardData.items : [])];
+  const item = items.find((it) => it.kind === 'file' && it.type.startsWith('image/'));
+  if (!item) return; // texto: cola normal
+  e.preventDefault();
+  const file = item.getAsFile();
+  if (!file) return add('err', 'Não consegui ler a imagem colada.');
+  const r = await api.pasteImage(new Uint8Array(await file.arrayBuffer()));
+  if (!r.ok) return add('err', r.error);
+  showView('chat');
+  showPending(r.items);
+  if (!input.value.trim()) {
+    input.value = 'Olhe esta imagem do jogo e me diga o que você vê e o que eu devo fazer.';
+    fitInput();
+  }
+  input.focus();
+});
 $('composer').addEventListener('submit', (e) => {
   e.preventDefault();
   sendText(input.value);

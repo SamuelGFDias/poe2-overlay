@@ -22,13 +22,23 @@ const TYPE_PT = {
   ascStart: 'início de ascendência',
 };
 
-function describe(id) {
+/**
+ * Nome e status do nó como a classe do jogador vê. Alguns nós mudam conforme a classe
+ * (ex.: o 3823 é Elemental Force, mas para a Witch é Power of the Dead, com outros status).
+ */
+function variant(n, className) {
+  const o = n.o && !Array.isArray(n.o) && className ? n.o[className] : null;
+  return o ? { n: o.n, s: o.s || n.s, base: n.n } : { n: n.n, s: n.s };
+}
+
+function describe(id, className = '') {
   const n = tree().nodes[id];
   if (!n) return { id: Number(id), name: '(nó desconhecido)' };
-  const d = { id: Number(id), name: n.n, type: TYPE_PT[n.t] || n.t };
-  if (n.s) d.stats = n.s;
+  const v = variant(n, className);
+  const d = { id: Number(id), name: v.n, type: TYPE_PT[n.t] || n.t };
+  if (v.s) d.stats = v.s;
   if (n.a) d.ascendancy = n.a;
-  if (n.o) d.options = n.o;
+  if (v.base) d.classVersion = `versão da ${className}; para outras classes este nó é "${v.base}"`;
   return d;
 }
 
@@ -69,14 +79,16 @@ function bfs(allocated, ascendancy, maxDist) {
   return { dist, prev };
 }
 
-function allocatedSummary(allocated) {
+function allocatedSummary(allocated, className = '') {
   const nodes = tree().nodes;
   const groups = { keystone: [], notable: [], jewel: [], ascendancy: [] };
   const smallStats = {};
   let attributes = 0;
   for (const id of allocated) {
-    const n = nodes[id];
-    if (!n) continue;
+    const raw = nodes[id];
+    if (!raw) continue;
+    const v = variant(raw, className);
+    const n = { ...raw, n: v.n, s: v.s };
     if (n.a) {
       if (n.t !== 'ascStart') groups.ascendancy.push(n.n);
     } else if (n.t === 'keystone') groups.keystone.push(n.n);
@@ -91,7 +103,7 @@ function allocatedSummary(allocated) {
 }
 
 /** Notáveis/keystones/joias não alocados a até maxDist pontos da árvore atual. */
-function nearbyNotables({ allocated, ascendancy, maxDist = 6, query = '', limit = 25 }) {
+function nearbyNotables({ allocated, ascendancy, className = '', maxDist = 6, query = '', limit = 25 }) {
   const nodes = tree().nodes;
   const { dist, prev } = bfs(allocated, ascendancy, maxDist);
   const q = query.toLowerCase();
@@ -101,8 +113,9 @@ function nearbyNotables({ allocated, ascendancy, maxDist = 6, query = '', limit 
     const n = nodes[id];
     if (!['notable', 'keystone', 'jewel'].includes(n.t)) continue;
     if (n.a && n.a !== ascendancy) continue;
-    if (q && !(n.n + ' ' + (n.s || []).join(' ')).toLowerCase().includes(q)) continue;
-    out.push({ ...describe(id), pointsNeeded: d, path: pathTo(prev, id).map((p) => nodes[p].n) });
+    const v = variant(n, className);
+    if (q && !(v.n + ' ' + (v.s || []).join(' ')).toLowerCase().includes(q)) continue;
+    out.push({ ...describe(id, className), pointsNeeded: d, path: pathTo(prev, id).map((p) => variant(nodes[p], className).n) });
   }
   out.sort((a, b) => a.pointsNeeded - b.pointsNeeded);
   return out.slice(0, limit);
@@ -119,7 +132,7 @@ function pathTo(prev, id) {
 }
 
 /** Busca nós por nome ou texto de status; informa a distância da árvore atual quando houver. */
-function searchNodes({ query, allocated = [], ascendancy = '', limit = 20, types }) {
+function searchNodes({ query, allocated = [], ascendancy = '', className = '', limit = 20, types }) {
   const nodes = tree().nodes;
   const q = String(query || '').toLowerCase();
   if (!q) return [];
@@ -129,11 +142,12 @@ function searchNodes({ query, allocated = [], ascendancy = '', limit = 20, types
   for (const [id, n] of Object.entries(nodes)) {
     if (types && types.length && !types.includes(n.t)) continue;
     if (n.t === 'small' && !(types && types.includes('small'))) continue;
-    const hay = (n.n + ' ' + (n.s || []).join(' ') + ' ' + (n.o || []).join(' ')).toLowerCase();
+    const v = variant(n, className);
+    const hay = (v.n + ' ' + (v.s || []).join(' ')).toLowerCase();
     if (!hay.includes(q)) continue;
     const d = dist.get(Number(id));
     res.push({
-      ...describe(id),
+      ...describe(id, className),
       allocated: allocSet.has(Number(id)),
       pointsNeeded: d === undefined ? null : d,
     });
@@ -143,13 +157,13 @@ function searchNodes({ query, allocated = [], ascendancy = '', limit = 20, types
 }
 
 /** Caminho mais curto da árvore atual até um nó. */
-function pathToNode({ allocated, ascendancy, nodeId }) {
+function pathToNode({ allocated, ascendancy, className = '', nodeId }) {
   const nodes = tree().nodes;
   if (!nodes[nodeId]) return { error: `Nó ${nodeId} não existe na árvore ${tree().version}.` };
   const { dist, prev } = bfs(allocated, ascendancy, 60);
   if (!dist.has(Number(nodeId))) return { error: 'Nó fora de alcance a partir da árvore atual.' };
   const ids = pathTo(prev, Number(nodeId));
-  return { pointsNeeded: ids.length, path: ids.map(describe) };
+  return { pointsNeeded: ids.length, path: ids.map((i) => describe(i, className)) };
 }
 
 module.exports = { tree, describe, allocatedSummary, nearbyNotables, searchNodes, pathToNode };

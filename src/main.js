@@ -526,6 +526,18 @@ ipcMain.handle('screenshot:remove', (_e, index) => {
     return { ok: false, error: e.message, items: assistant.pendingThumbs() };
   }
 });
+// Imagem colada no chat (Ctrl+V): a janela manda os bytes da imagem, que viram um print anexado
+ipcMain.handle('screenshot:paste', (_e, bytes) => {
+  if (!(bytes instanceof Uint8Array) || !bytes.length) return { ok: false, error: 'Não recebi a imagem colada.' };
+  if (bytes.length > 20 * 1024 * 1024) return { ok: false, error: 'Imagem grande demais (mais de 20 MB).' };
+  let img = nativeImage.createFromBuffer(Buffer.from(bytes));
+  if (img.isEmpty()) return { ok: false, error: 'Não consegui ler essa imagem. Tente PNG ou JPG.' };
+  if (assistant.pendingImages.length >= 5) return { ok: false, error: 'Já tem 5 imagens anexadas. Envie ou remova alguma antes.' };
+  const { width } = img.getSize();
+  if (width > 1920) img = img.resize({ width: 1920 });
+  assistant.addImage(img.toPNG().toString('base64'), 'data:image/png;base64,' + img.resize({ width: Math.min(320, img.getSize().width) }).toPNG().toString('base64'));
+  return { ok: true, items: assistant.pendingThumbs() };
+});
 ipcMain.handle('screenshot', async () => {
   try {
     await captureScreen();

@@ -499,3 +499,12 @@ test('nós da árvore ganham nome e efeito em português', () => {
   assert.equal(p.pointsNeeded, 1);
   assert.ok(p.path[0].efeito_pt);
 });
+
+test('nó que muda conforme a classe mostra a versão da classe do jogador', () => {
+  const treeApi = require('../src/tree');
+  const witch = treeApi.describe(3823, 'Witch');
+  assert.equal(witch.name, 'Power of the Dead');
+  assert.match(witch.stats.join(' '), /Minions/);
+  assert.match(witch.classVersion, /Elemental Force/);
+  assert.equal(treeApi.describe(3823, 'Sorceress').name, 'Elemental Force');
+});
