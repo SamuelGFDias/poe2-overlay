@@ -61,6 +61,7 @@ function allLeagueRow(characters) {
 const ERRORS = {
   sem_pob: 'O Path of Building 2 não está instalado (procurei em %APPDATA%\\Path of Building Community (PoE2)). Instale pela skill configurar-overlay ou em pathofbuilding.community.',
   nao_abriu: 'O Path of Building 2 não abriu a tempo. Abra ele uma vez à mão e tente de novo.',
+  nao_fechou: 'O PoB2 não fechou para buscar a lista de novo (pode ter uma alteração sem salvar). Salve ou feche ele e tente de novo.',
   sem_lista:
     'O PoB2 não trouxe a lista de personagens. Provavelmente ele precisa que você entre na conta da GGG: na janela do PoB2, vá em Import/Export Build › "Authorize with Path of Exile", faça o login e tente de novo. Se aparecer algum aviso aberto no PoB2, feche ele antes.',
   sem_nome: 'Escolha um personagem da lista.',

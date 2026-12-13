@@ -72,6 +72,9 @@ const P = {
 };
 const ROW = 14 * S0; // altura de uma linha das listas do PoB2
 
+// Esperas de cada clique (ms), medidas no PoB2 0.25; abaixo disso ele às vezes perde o clique
+const CLICK = { move: 40, down: 50, after: 140 };
+
 const VK = { back: 0x08, enter: 0x0d, ctrl: 0x11, esc: 0x1b, i: 0x49, s: 0x53 };
 
 class PobController {
@@ -92,40 +95,39 @@ class PobController {
       await sleep(40);
     }
     w.PostMessageW(h, 0x100, VK[name], lp(VK[name], false));
-    await sleep(40);
+    await sleep(30);
     w.PostMessageW(h, 0x101, VK[name], lp(VK[name], true) | 0);
     if (ctrl) {
-      await sleep(40);
+      await sleep(30);
       w.PostMessageW(h, 0x101, VK.ctrl, lp(VK.ctrl, true) | 0);
     }
-    await sleep(150);
+    await sleep(60);
   }
   async type(text) {
     for (const ch of text) {
       this.w.PostMessageW(this.h, 0x102, ch.codePointAt(0), 1);
-      await sleep(25);
+      await sleep(10);
     }
-    await sleep(200);
+    await sleep(80);
   }
   // O PoB2 lê a posição real do cursor: leva o mouse até o ponto, clica e devolve o mouse para onde estava
   async click(x, y) {
     const { w, h } = this;
     if (w.GetForegroundWindow() !== h) {
       w.SetForegroundWindow(h);
-      await sleep(200);
+      await sleep(120);
     }
     const old = {};
     w.GetCursorPos(old);
     const pt = { x: Math.round((x * this.scale) / S0), y: Math.round((y * this.scale) / S0) };
     w.ClientToScreen(h, pt);
     w.SetCursorPos(pt.x, pt.y);
-    await sleep(80);
+    await sleep(CLICK.move);
     w.mouse_event(2, 0, 0, 0, 0);
-    await sleep(120);
+    await sleep(CLICK.down);
     w.mouse_event(4, 0, 0, 0, 0);
-    await sleep(350); // o PoB2 processa o clique no próximo quadro
+    await sleep(CLICK.after); // o PoB2 lê o cursor no próximo quadro: só então devolve o mouse
     w.SetCursorPos(old.x, old.y);
-    await sleep(150);
   }
   front() {
     if (this.w.IsIconic(this.h)) this.w.ShowWindow(this.h, 9);
@@ -134,14 +136,7 @@ class PobController {
   minimize() {
     this.w.ShowWindow(this.h, 6);
   }
-  close() {
-    this.w.PostMessageW(this.h, 0x10, 0, 0); // WM_CLOSE: só depois de salvar, senão o PoB2 pergunta
-  }
-  // Se fomos nós que abrimos o PoB2, fechamos (a próxima vez começa limpa); se foi a pessoa, só minimiza
-  finish(fresh) {
-    if (fresh) this.close();
-    else this.minimize();
-  }
+
 }
 
 class PobError extends Error {
@@ -151,6 +146,26 @@ class PobError extends Error {
     this.detail = detail;
   }
 }
+
+function windowTitle(hwnd) {
+  const w = win32();
+  const buf = new Uint16Array(256);
+  return wstr(buf, w.GetWindowTextW(hwnd, buf, 256));
+}
+// O PoB2 só põe o nome da build no título ("Unnamed build (Carvalhoo, Witch, ...) - Path of Building")
+// depois de carregar a árvore e a build: é o sinal de que a tela está pronta.
+async function waitPobReady(hwnd, maxMs = 15000) {
+  const end = Date.now() + maxMs;
+  while (Date.now() < end) {
+    if (/ - Path of Building/.test(windowTitle(hwnd))) return true;
+    await sleep(150);
+  }
+  return false;
+}
+
+// Janela do PoB2 que já está na escolha de personagem (lista baixada por nós nesta sessão dele):
+// aí o Start não aparece e não precisa ser apertado.
+let selectReadyHwnd = 0;
 
 function respTime(file) {
   try {
@@ -162,9 +177,9 @@ function respTime(file) {
 async function waitResp(file, since, seconds) {
   const end = Date.now() + seconds * 1000;
   while (Date.now() < end) {
-    await sleep(300);
+    await sleep(100);
     if (respTime(file) > since) {
-      await sleep(300);
+      await sleep(120); // termina de gravar
       return true;
     }
   }
@@ -188,76 +203,83 @@ async function controlPob({ action, name = '', allRow = 0, pobDir, onStep = () =
   if (!fs.existsSync(exe)) throw new PobError('sem_pob', exe);
 
   let hwnd = findPobWindow();
+  // Lista com o PoB2 já na escolha de personagem: ele não busca de novo, então fecha (estava salvo) e reabre
+  if (action === 'list' && hwnd && hwnd === selectReadyHwnd) {
+    onStep('Reabrindo o PoB2 para buscar a lista de novo');
+    win32().PostMessageW(hwnd, 0x10, 0, 0);
+    for (let i = 0; i < 50 && findPobWindow(); i++) await sleep(100);
+    if (findPobWindow()) throw new PobError('nao_fechou');
+    hwnd = 0;
+  }
   let fresh = false;
   if (!hwnd) {
     onStep('Abrindo o Path of Building 2');
     spawn(exe, [], { cwd: pobDir, detached: true, stdio: 'ignore' }).unref();
     const end = Date.now() + 40000;
     while (!hwnd && Date.now() < end) {
-      await sleep(400);
+      await sleep(150);
       hwnd = findPobWindow();
     }
     if (!hwnd) throw new PobError('nao_abriu');
-    await sleep(6000); // carrega a árvore e a última build
+    if (!(await waitPobReady(hwnd))) throw new PobError('nao_abriu');
+    await sleep(300);
     fresh = true;
+    selectReadyHwnd = 0;
   }
   const pob = new PobController(hwnd, onStep);
   pob.front();
-  await sleep(300);
+  await sleep(150);
 
   pob.step('Abrindo a importação de personagem');
   await pob.key('esc'); // fecha um aviso ou menu que tenha ficado aberto
   await pob.key('i', true); // Ctrl+I
   await pob.key('back'); // apaga o "i" que o atalho deixa no campo de código
 
-  pob.step('Pedindo a lista de personagens à GGG');
-  let t = respTime(resp);
-  await pob.click(...P.start);
-  const gotList = await waitResp(resp, t, action === 'list' ? 15 : 5);
-
-  if (action === 'list') {
-    const r = readResp(resp);
-    if (gotList && r && Array.isArray(r.characters)) {
-      pob.finish(fresh);
-      return { fresh: true };
+  let t;
+  if (hwnd !== selectReadyHwnd) {
+    pob.step('Pedindo a lista de personagens à GGG');
+    t = respTime(resp);
+    await pob.click(...P.start);
+    // Se a pessoa abriu o PoB2 e ele já estava na escolha de personagem, o Start não existe: espera pouco
+    const gotList = await waitResp(resp, t, fresh || action === 'list' ? 15 : 2);
+    const r = gotList && readResp(resp);
+    if (r && Array.isArray(r.characters)) selectReadyHwnd = hwnd;
+    if (action === 'list') {
+      pob.minimize();
+      if (r && Array.isArray(r.characters)) return { fresh: true };
+      if (fresh) throw new PobError('sem_lista');
+      return { fresh: false }; // já estava na escolha de personagem: fica a última lista conhecida
     }
-    if (fresh) throw new PobError('sem_lista');
-    // O PoB2 já estava aberto e com a lista carregada (o Start não aparece): fica a última lista conhecida
-    pob.minimize();
-    return { fresh: false };
   }
 
   if (!name) throw new PobError('sem_nome');
-  pob.step('Escolhendo a liga "All"');
-  await pob.click(...P.league);
-  await pob.click(P.league[0], P.leagueBottom + ROW * (allRow - 1) + ROW / 2 + 2);
-
   pob.step(`Escolhendo ${name}`);
+  await pob.click(...P.league);
+  await pob.click(P.league[0], P.leagueBottom + ROW * (allRow - 1) + ROW / 2 + 2); // liga "All"
   await pob.click(...P.char);
   await pob.type(name); // filtra a lista pelo nome
   await pob.click(P.char[0], P.charBottom + ROW / 2 + 2);
 
-  for (const [label, pos] of [
-    ['Importando árvore e jewels', P.tree],
-    ['Importando itens e gemas', P.items],
+  for (const [label, pos, confirm] of [
+    ['Importando árvore e jewels', P.tree, true],
+    ['Importando itens e gemas', P.items, false],
   ]) {
     pob.step(label);
     t = respTime(resp);
     await pob.click(...pos);
-    if (!(await waitResp(resp, t, 3))) {
-      await pob.key('enter'); // confirma o aviso "vai substituir a árvore atual"
-      if (!(await waitResp(resp, t, 25))) throw new PobError('sem_importacao', label);
-    }
+    // A árvore pede confirmação ("vai substituir a árvore atual"): Enter confirma. Sem aviso, o Enter não faz nada.
+    if (confirm) await pob.key('enter');
+    if (!(await waitResp(resp, t, 25))) throw new PobError('sem_importacao', label);
     const r = readResp(resp);
     if (!r || !r.character) throw new PobError('sem_importacao', label);
     if (r.character.name !== name) throw new PobError('personagem_errado', r.character.name);
-    await sleep(800);
+    await sleep(250); // o PoB2 monta a build com a resposta
   }
 
   pob.step('Salvando a build');
   await pob.key('s', true); // Ctrl+S
-  await sleep(1500);
-  pob.finish(fresh);
+  await sleep(200);
+  pob.minimize(); // fica aberto em segundo plano: a próxima importação não precisa abrir de novo
   return {};
 }
 

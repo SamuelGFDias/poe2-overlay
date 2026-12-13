@@ -413,15 +413,15 @@ ipcMain.handle('pob:import', async (_e, name) => {
     // O PoB2 salvou (Ctrl+S): carrega a build gravada agora
     const dir = pobFolder.buildsDir(app.getPath('documents'));
     let latest = null;
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 60; i++) {
       latest = pobFolder.listBuilds(dir)[0];
       if (latest && latest.mtime >= started - 1000) break;
-      await new Promise((r) => setTimeout(r, 500));
+      await new Promise((r) => setTimeout(r, 150));
     }
     if (!latest || latest.mtime < started - 1000) {
       throw new Error('O PoB2 importou, mas não salvou a build. Na janela dele, aperte Ctrl+S (se pedir um nome, dê um) e tente de novo.');
     }
-    await new Promise((r) => setTimeout(r, 700)); // termina de gravar
+    await new Promise((r) => setTimeout(r, 250)); // termina de gravar
     return { ok: true, info: await loadFromPob(latest.file), character: ch };
   } catch (e) {
     return { ok: false, error: e.message };
