@@ -570,23 +570,67 @@ function fitInput() {
   input.style.overflowY = input.scrollHeight > 140 ? 'auto' : 'hidden';
 }
 input.addEventListener('input', fitInput);
-// Ctrl+V com imagem (ex.: recorte do Win+Shift+S): anexa como print
-document.addEventListener('paste', async (e) => {
-  const items = [...(e.clipboardData ? e.clipboardData.items : [])];
-  const item = items.find((it) => it.kind === 'file' && it.type.startsWith('image/'));
-  if (!item) return; // texto: cola normal
-  e.preventDefault();
-  const file = item.getAsFile();
-  if (!file) return add('err', 'Não consegui ler a imagem colada.');
-  const r = await api.pasteImage(new Uint8Array(await file.arrayBuffer()));
-  if (!r.ok) return add('err', r.error);
+// Imagens anexadas: Ctrl+V (ex.: recorte do Win+Shift+S), botão + ou arrastar para o chat. Vão como print.
+async function attachImages(files) {
+  const imgs = [...files].filter((f) => f && f.type.startsWith('image/'));
+  if (!imgs.length) return add('err', 'Isso não é uma imagem. Use PNG, JPG, WEBP, GIF ou BMP.');
+  let r = null;
+  for (const f of imgs) {
+    r = await api.pasteImage(new Uint8Array(await f.arrayBuffer()));
+    if (!r.ok) {
+      add('err', r.error);
+      break;
+    }
+  }
   showView('chat');
-  showPending(r.items);
+  if (r && r.items) showPending(r.items);
   if (!input.value.trim()) {
     input.value = 'Olhe esta imagem do jogo e me diga o que você vê e o que eu devo fazer.';
     fitInput();
   }
   input.focus();
+}
+document.addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData ? e.clipboardData.items : [])]
+    .filter((it) => it.kind === 'file' && it.type.startsWith('image/'))
+    .map((it) => it.getAsFile());
+  if (!files.length) return; // texto: cola normal
+  e.preventDefault();
+  attachImages(files);
+});
+$('btn-attach').onclick = () => $('file-input').click();
+$('file-input').onchange = (e) => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (files.length) attachImages(files);
+};
+// Arrastar arquivo para a janela: mostra a área de soltar e anexa
+let dragDepth = 0;
+const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+document.addEventListener('dragenter', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  if (dragDepth++ === 0) {
+    showView('chat');
+    $('drop-hint').classList.remove('hidden');
+  }
+});
+document.addEventListener('dragover', (e) => {
+  if (hasFiles(e)) e.preventDefault();
+});
+document.addEventListener('dragleave', (e) => {
+  if (!hasFiles(e)) return;
+  if (--dragDepth <= 0) {
+    dragDepth = 0;
+    $('drop-hint').classList.add('hidden');
+  }
+});
+document.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); // não deixa a janela abrir o arquivo no lugar do overlay
+  dragDepth = 0;
+  $('drop-hint').classList.add('hidden');
+  attachImages(e.dataTransfer.files);
 });
 $('composer').addEventListener('submit', (e) => {
   e.preventDefault();

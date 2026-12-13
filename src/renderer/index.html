@@ -23,6 +23,7 @@
 
     <!-- ===== Chat ===== -->
     <section id="view-chat" class="view">
+      <div id="drop-hint" class="hidden">Solte a imagem para anexar</div>
       <button id="char-strip" type="button" title="Ver o personagem">
         <svg class="icon sm" viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/></svg>
         <span id="char-info">Nenhum personagem carregado.</span>
@@ -44,7 +45,9 @@
         <button data-q="Quero criar uma skill de build com o meu estilo de jogo. Me faça as perguntas necessárias.">Criar skill de build</button>
       </div>
       <form id="composer">
-        <textarea id="input" rows="1" placeholder="Pergunte sobre sua build… (Ctrl+V cola imagem)" title="Enter envia, Shift+Enter quebra linha. Ctrl+V cola uma imagem, como um recorte do Win+Shift+S"></textarea>
+        <button id="btn-attach" type="button" class="round ghost" title="Anexar imagem do computador (ou arraste uma imagem para o chat)" aria-label="Anexar imagem"><svg viewBox="0 0 24 24" class="icon"><path d="M12 5v14M5 12h14"/></svg></button>
+        <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple hidden>
+        <textarea id="input" rows="1" placeholder="Pergunte sobre sua build…" title="Enter envia, Shift+Enter quebra linha. Imagens: botão +, Ctrl+V ou arrastar para o chat"></textarea>
         <button id="btn-mic" type="button" class="round ghost" title="Falar (clique para gravar, clique de novo para parar)" aria-label="Falar" aria-pressed="false"><svg viewBox="0 0 24 24" class="icon"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg></button>
         <button id="btn-send" type="submit" class="round primary" title="Enviar" aria-label="Enviar"><svg viewBox="0 0 24 24" class="icon"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
       </form>

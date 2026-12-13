@@ -144,9 +144,9 @@ O assistente lê e edita os seus filtros de loot e monta planos para o **Planeja
 
 Obs.: o "Export" do PoB2 0.25.0 para o planejador grava nomes de nó em vez dos ids do jogo (ex.: `RANGER`), e o jogo recusa com "Unrecognised passive key". Os planos do overlay usam os ids certos (ex.: `witch_sorceress_notable1`) e deixam de fora o nó de início da classe.
 
-## Colar imagens
+## Anexar imagens
 
-Ctrl+V no chat cola uma imagem, por exemplo um recorte feito com Win+Shift+S. Ela vai anexada, como o print, junto com a próxima mensagem (até 5 por vez).
+Três jeitos de anexar uma imagem: **Ctrl+V** no chat (por exemplo um recorte do Win+Shift+S), o botão **+** à esquerda do campo de mensagem (escolhe arquivos do computador) ou **arrastar** a imagem para o chat. Ela vai anexada, como o print, junto com a próxima mensagem (até 5 por vez).
 
 ## Copiar respostas e prompts
 
