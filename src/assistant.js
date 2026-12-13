@@ -3,6 +3,7 @@
 const Anthropic = require('@anthropic-ai/sdk');
 const treeApi = require('./tree');
 const { resistLine } = require('./resists');
+const i18n = require('./i18n');
 const { newId } = require('./conversations');
 
 const SYSTEM = `Você é um assistente de builds de Path of Exile 2 que roda num overlay por cima do jogo.
@@ -184,6 +185,18 @@ const TOOLS = [
     eager_input_streaming: true,
   },
   {
+    name: 'traduzir_nomes',
+    description:
+      'Dá o nome oficial em português do Brasil (como aparece no jogo) de itens, bases, gemas, únicos, moedas ou linhas de modificador ' +
+      'em inglês. Use antes de citar em português algo que não está no glossário do personagem. Passivas da árvore não têm tradução aqui.',
+    input_schema: {
+      type: 'object',
+      properties: { nomes: { type: 'array', items: { type: 'string' }, description: 'Nomes ou linhas em inglês (até 40)' } },
+      required: ['nomes'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'listar_filtros',
     description: 'Lista os filtros de loot (.filter) do jogador na pasta do PoE2, com tamanho e data.',
     input_schema: { type: 'object', properties: {}, additionalProperties: false },
@@ -264,6 +277,7 @@ const TOOL_STATUS = {
   salvar_skill: 'Salvando a skill de build',
   usar_skill: 'Trocando a skill ativa',
   definir_nivel: 'Guardando o seu nível de experiência',
+  traduzir_nomes: 'Procurando os nomes em português',
   listar_filtros: 'Procurando os seus filtros',
   ler_filtro: 'Lendo o filtro',
   propor_filtro: 'Preparando o filtro para você aprovar',
@@ -275,7 +289,7 @@ const TOOL_STATUS = {
 const UPDATES_BETA = 'thinking-display-updates-2026-08-18';
 const supportsUpdates = (model) => /^claude-(opus|sonnet)-5-5/.test(model);
 
-function characterBlock(ch) {
+function characterBlock(ch, language = 'en') {
   const summary = treeApi.allocatedSummary(ch.nodes);
   const topSmall = Object.entries(summary.smallNodeStats)
     .sort((a, b) => b[1] - a[1])
@@ -300,6 +314,10 @@ function characterBlock(ch) {
     `Ascendência: ${summary.ascendancy.join(', ') || 'nenhuma'}. Joias na árvore: ${summary.jewel.length}. Nós de atributo: ${summary.attributeNodes}.`,
     `Nós pequenos mais pegos: ${topSmall.join('; ') || '-'}`,
   ];
+  if (language === 'pt') {
+    const glossary = i18n.characterGlossary(ch);
+    if (glossary.length) lines.push('Nomes no jogo em português (oficiais, inglês = português):', ...glossary.map((g) => '  ' + g));
+  }
   if (ch.notes) lines.push(`Notas da build: ${ch.notes}`);
   return lines.join('\n');
 }
@@ -316,6 +334,26 @@ class Assistant {
     this.effort = 'medium';
     this.knowledge = null; // Knowledge (memória e skills), opcional
     this.knowledgeSeen = -1; // versão da memória que o modelo já recebeu nesta conversa
+    this.language = 'pt'; // idioma do jogo do jogador: 'pt' (português do Brasil) ou 'en'
+  }
+
+  setLanguage(lang) {
+    const l = lang === 'en' ? 'en' : 'pt';
+    if (l !== this.language) {
+      this.language = l;
+      this.knowledgeSeen = -1; // reenvia o contexto com o idioma novo
+      if (this.character) this.pendingCharacter = true;
+    }
+  }
+
+  languageText() {
+    return this.language === 'pt'
+      ? '[IDIOMA DO JOGO] O jogo do jogador está em português do Brasil. Ao citar itens, bases, gemas, únicos, moedas e modificadores, ' +
+          'use o nome oficial em português como aparece no jogo (glossário no bloco do personagem, ou a ferramenta traduzir_nomes), ' +
+          'com o nome em inglês entre parênteses na primeira vez, porque o PoB e os filtros usam inglês. As passivas da árvore não têm ' +
+          'tradução oficial nesses dados: use o nome em inglês e, se ajudar, uma tradução sua marcada como "tradução livre". ' +
+          'Dentro de arquivos .filter os nomes ficam sempre em inglês.'
+      : '[IDIOMA DO JOGO] O jogo do jogador está em inglês: cite itens, gemas e passivas pelo nome em inglês.';
   }
 
   setKnowledge(k) {
@@ -417,6 +455,10 @@ class Assistant {
       case 'propor_filtro':
       case 'propor_plano_arvore':
         return this.runGameFileTool(name, input);
+      case 'traduzir_nomes': {
+        if (!Array.isArray(input.nomes)) throw new Error('nomes precisa ser uma lista.');
+        return input.nomes.slice(0, 40).map((n) => ({ ingles: n, portugues: i18n.translate(n) || '(sem tradução oficial nos dados)' }));
+      }
       default:
         throw new Error(`Ferramenta desconhecida: ${name}`);
     }
@@ -526,7 +568,7 @@ class Assistant {
     else if (this.pendingCharacter && this.character) status('Lendo o seu personagem');
     else status('Pensando');
     if (this.pendingCharacter && this.character) {
-      content.push({ type: 'text', text: characterBlock(this.character) });
+      content.push({ type: 'text', text: characterBlock(this.character, this.language) });
       this.pendingCharacter = false;
     }
     for (const img of this.pendingImages) {
@@ -542,7 +584,7 @@ class Assistant {
     // Memória e skills entram como mensagem de sistema depois da mensagem do jogador (no começo da conversa
     // ou quando mudaram pela tela de ajustes), sem mexer no prompt de sistema fixo, que fica em cache.
     if (this.knowledge && this.knowledgeSeen !== this.knowledge.version) {
-      this.history.push({ role: 'system', content: this.knowledge.contextText() });
+      this.history.push({ role: 'system', content: this.knowledge.contextText() + '\n\n' + this.languageText() });
       this.knowledgeSeen = this.knowledge.version;
     }
 

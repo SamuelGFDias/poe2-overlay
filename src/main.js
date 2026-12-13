@@ -551,6 +551,7 @@ ipcMain.handle('settings:get', () => {
     model: cfg.model || 'claude-opus-5-5',
     effort: cfg.effort || 'medium',
     resistPenalty: resistSetting(cfg),
+    gameLanguage: cfg.gameLanguage === 'en' ? 'en' : 'pt',
     resistPenaltyBuild: assistant.character && assistant.character.resistPenalty && assistant.character.resistPenalty.source === 'build' ? assistant.character.resistPenalty.value : null,
     experience: knowledge ? knowledge.data.experience || '' : '',
     encryption: safeStorage.isEncryptionAvailable(),
@@ -572,6 +573,10 @@ ipcMain.handle('settings:set', async (_e, s) => {
   }
   if (s.model) cfg.model = s.model;
   if (s.effort) cfg.effort = s.effort;
+  if (s.gameLanguage === 'pt' || s.gameLanguage === 'en') {
+    cfg.gameLanguage = s.gameLanguage;
+    assistant.setLanguage(s.gameLanguage);
+  }
   if (s.resistPenalty !== undefined && Number.isFinite(Number(s.resistPenalty)) && Number(s.resistPenalty) !== resistSetting(cfg)) {
     cfg.resistPenalty = Number(s.resistPenalty);
     // Refaz as resistências do personagem carregado e manda o bloco atualizado na próxima pergunta
@@ -650,6 +655,7 @@ if (!app.requestSingleInstanceLock()) {
     knowledge = new Knowledge(path.join(app.getPath('userData'), 'knowledge.json'));
     conversations = new ConversationStore(path.join(app.getPath('userData'), 'conversations'));
     assistant.setKnowledge(knowledge);
+    assistant.setLanguage(readConfig().gameLanguage || 'pt');
     // Filtros e planos do Build Planner: o assistente propõe, o jogador aprova na tela
     assistant.gameFiles = new GameFiles({ documentsDir: app.getPath('documents'), backupDir: path.join(app.getPath('userData'), 'backups') });
     assistant.onProposal = (p) => send('files:proposal', p);

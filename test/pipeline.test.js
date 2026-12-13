@@ -451,3 +451,21 @@ test('filtros e planos: só propõe, grava com aprovação, guarda cópia e trav
   assert.strictEqual(fs.readFileSync(path.join(dir, 'poe2_production_Config.ini'), 'utf8'), 'nao mexer');
   fs.rmSync(docs, { recursive: true, force: true });
 });
+
+test('idioma: nomes oficiais em português no bloco do personagem e na ferramenta', () => {
+  const i18n = require('../src/i18n');
+  assert.strictEqual(i18n.translate('Contagion'), 'Contágio');
+  assert.strictEqual(i18n.translate('Lazuli Ring'), 'Anel de Lazúli');
+  assert.strictEqual(i18n.translate('+7% to Fire Resistance'), '+7% à resistência a dano de fogo');
+  assert.strictEqual(i18n.translate('Nome que não existe'), null);
+  const ch = {
+    className: 'Witch', level: 10, stats: {}, nodes: [], skillGroups: [{ enabled: true, gems: [{ name: 'Contagion', enabled: true }] }],
+    equipment: { 'Ring 1': 'Rarity: MAGIC\nLazuli Ring\n+30 to maximum Mana' },
+  };
+  assert.match(characterBlock(ch, 'pt'), /Contagion = Contágio[\s\S]*Lazuli Ring = Anel de Lazúli[\s\S]*\+30 to maximum Mana = \+30 de mana máximo/);
+  assert.doesNotMatch(characterBlock(ch, 'en'), /Contágio/);
+  const a = new Assistant();
+  a.character = ch;
+  assert.deepStrictEqual(a.runTool('traduzir_nomes', { nomes: ['Contagion'] }), [{ ingles: 'Contagion', portugues: 'Contágio' }]);
+  assert.match(a.languageText(), /português do Brasil/);
+});

@@ -111,6 +111,15 @@ Os valores por ato vêm do PoB2 0.25.0. Se a GGG mudar, dá para pôr outro núm
 - Sugere os próximos pontos da árvore usando a árvore real do PoE2: acha notáveis e keystones perto da sua árvore, conta os pontos e mostra o caminho nó por nó.
 - Procura nós por nome ou status ("energy shield", "minion", "Eldritch Battery").
 
+## Idioma do jogo
+
+Na engrenagem, **Idioma do seu jogo** (padrão: Português) faz o assistente citar itens, bases, gemas, únicos, moedas e modificadores com o nome oficial em português, como aparecem no jogo, com o nome em inglês entre parênteses na primeira vez (o PoB2 e os filtros usam inglês).
+
+- Os nomes vêm dos dados públicos de trade da GGG em inglês e português (`data/i18n-pt.json`). O bloco do personagem já leva o glossário das gemas, itens e modificadores dele, e o assistente consulta os outros com a ferramenta `traduzir_nomes`.
+- As passivas da árvore não estão nesses dados: o assistente usa o nome em inglês e marca quando traduzir por conta própria.
+- Nos arquivos `.filter` os nomes ficam em inglês.
+- Depois de um patch: `npm run build-i18n` atualiza os nomes.
+
 ## Filtros de loot e Planejador de Arquétipo
 
 O assistente lê e edita os seus filtros de loot e monta planos para o **Planejador de Arquétipo** do jogo (o Build Planner da GGG, que destaca na árvore os nós do plano). É só pedir: "deixa as bases de cetro maiores no meu filtro necromancer" ou "monta um plano da árvore até o nível 30".
@@ -206,6 +215,7 @@ npm run build-tree
 - `src/knowledge.js`: memória e skills de build do jogador
 - `src/transcriber.js`: voz para texto local (Whisper via transformers.js)
 - `src/conversations.js`: histórico de conversas salvo no PC
+- `src/i18n.js` e `scripts/build-i18n.js`: nomes oficiais em português (dados de trade da GGG)
 - `src/gameFiles.js`: filtros de loot e planos do Build Planner (propõe, confere, grava só com aprovação e guarda cópia)
 - `src/resists.js`: penalidade de resistência por ato (lê a opção `resistancePenalty` da build do PoB2)
 - `src/pobFolder.js`: leitura das builds salvas pelo Path of Building 2 instalado

@@ -176,6 +176,7 @@ const TOOL_LABEL = {
   salvar_skill: 'salvando skill de build',
   usar_skill: 'trocando a skill ativa',
   definir_nivel: 'guardando o seu nível de experiência',
+  traduzir_nomes: 'traduzindo nomes',
   listar_filtros: 'procurando os seus filtros',
   ler_filtro: 'lendo o filtro',
   propor_filtro: 'preparando o filtro',
@@ -576,6 +577,7 @@ async function refreshSettings() {
   $('set-model').value = s.model;
   $('set-effort').value = s.effort;
   $('set-experience').value = s.experience || '';
+  $('set-lang').value = s.gameLanguage || 'pt';
   const sel = $('set-resist');
   if (![...sel.options].some((o) => Number(o.value) === s.resistPenalty)) sel.add(new Option(`Personalizada (${s.resistPenalty}%)`, String(s.resistPenalty)));
   sel.value = String(s.resistPenalty);
@@ -599,7 +601,7 @@ $('btn-settings').onclick = () => {
 };
 $('btn-save').onclick = async () => {
   const key = $('set-key').value;
-  const r = await api.setSettings({ apiKey: key ? key : undefined, model: $('set-model').value, effort: $('set-effort').value, resistPenalty: Number($('set-resist').value), experience: $('set-experience').value });
+  const r = await api.setSettings({ apiKey: key ? key : undefined, model: $('set-model').value, effort: $('set-effort').value, resistPenalty: Number($('set-resist').value), gameLanguage: $('set-lang').value, experience: $('set-experience').value });
   $('set-key').value = '';
   if (!r.ok) return add('err', r.error);
   await refreshSettings();
