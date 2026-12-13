@@ -7,6 +7,8 @@ usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-12-13
+
 ### Adicionado
 
 - Provedores de IA: o chat passa por uma camada de provedores, e os Ajustes ganham a seção **Provedor de IA** (provedor, como conectar e chave). Hoje só o Claude pela chave da API; o login do Claude Code CLI está em estudo (#8).
@@ -56,5 +58,6 @@ Confira o arquivo com o `SHA256SUMS.txt` se quiser. Depois, cole a sua chave da 
 - Memória, skills de build, nível de experiência, histórico de conversas, fila de
   mensagens, anexos de imagem e voz para texto local (Whisper).
 
-[Não lançado]: https://github.com/SamuelGFDias/poe2-overlay/compare/v0.1.0...HEAD
+[Não lançado]: https://github.com/SamuelGFDias/poe2-overlay/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/SamuelGFDias/poe2-overlay/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/SamuelGFDias/poe2-overlay/releases/tag/v0.1.0
