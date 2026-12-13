@@ -681,20 +681,31 @@ ipcMain.handle('settings:set', async (_e, s) => {
   await applyConfig();
   return { ok: true };
 });
-// Propostas de filtro/plano: só o clique do jogador em Aplicar grava
+// Propostas (filtro, plano, alteração ou exclusão de skill): só o clique do jogador em Aplicar/Excluir grava
 ipcMain.handle('files:apply', (_e, id) => {
   try {
-    const r = assistant.gameFiles.apply(String(id));
-    const what = r.kind === 'filter' ? `o filtro ${r.name}. Lembre que ele precisa clicar em Reload no Loot Filter das opções do jogo` : `o plano ${r.name} no Build Planner`;
-    assistant.addNote(`O jogador aprovou e o overlay gravou ${what}.`);
+    const key = String(id);
+    if (knowledge && knowledge.isProposal(key)) {
+      const r = knowledge.applyProposal(key);
+      assistant.addNote(`O jogador aprovou e o overlay ${r.action === 'delete' ? 'excluiu' : 'alterou'} a skill de build ${r.name}.`);
+      return { ok: true, ...r };
+    }
+    const r = assistant.gameFiles.apply(key);
+    const what =
+      r.action === 'delete'
+        ? `excluiu o plano ${r.name} do Build Planner (uma cópia ficou nas cópias do overlay)`
+        : `gravou ${r.kind === 'filter' ? `o filtro ${r.name}. Lembre que ele precisa clicar em Reload no Loot Filter das opções do jogo` : `o plano ${r.name} no Build Planner`}`;
+    assistant.addNote(`O jogador aprovou e o overlay ${what}.`);
     return { ok: true, ...r };
   } catch (e) {
     return { ok: false, error: e.message };
   }
 });
 ipcMain.handle('files:discard', (_e, id) => {
-  assistant.gameFiles.discard(String(id));
-  assistant.addNote('O jogador descartou a última proposta de arquivo (nada foi gravado).');
+  const key = String(id);
+  if (knowledge && knowledge.isProposal(key)) knowledge.discardProposal(key);
+  else assistant.gameFiles.discard(key);
+  assistant.addNote('O jogador descartou a última proposta (nada foi gravado nem excluído).');
   return { ok: true };
 });
 ipcMain.handle('files:openFolder', (_e, kind) => shell.openPath(kind === 'build' ? assistant.gameFiles.plannerDir : assistant.gameFiles.dir));

@@ -148,6 +148,32 @@ function buildPlanJson({ nome, descricao, passivos = [], incluirAtuais = true, i
   return out;
 }
 
+/** Os planos que o overlay cria (e só esses ele altera ou exclui) começam com este prefixo. */
+const PLAN_PREFIX = 'Overlay - ';
+
+/** Resume um .build lido do disco, com os ids numéricos da árvore do overlay (para propor de novo). */
+function describePlan(json) {
+  const tree = treeApi.tree();
+  const byKey = new Map();
+  for (const [num, n] of Object.entries(tree.nodes)) if (n.i) byKey.set(n.i, Number(num));
+  const passivos = (Array.isArray(json.passives) ? json.passives : []).map((p) => {
+    const e = {};
+    const num = byKey.get(p.id);
+    if (num !== undefined) e.no = num;
+    else e.id_desconhecido = p.id;
+    if (Array.isArray(p.level_interval)) [e.nivel_min, e.nivel_max] = p.level_interval;
+    if (p.additional_text) e.nota = p.additional_text;
+    return e;
+  });
+  return {
+    nome_no_jogo: json.name || '',
+    descricao: json.description || '',
+    ascendencia: json.ascendancy || '',
+    passivos,
+    gemas: (Array.isArray(json.skills) ? json.skills : []).map((g) => g.id),
+  };
+}
+
 // ---------- pasta, leitura, gravação ----------
 class GameFiles {
   constructor({ documentsDir, backupDir }) {
@@ -185,9 +211,74 @@ class GameFiles {
   propose(kind, file, content, summary, detail) {
     const id = `p${++this.seq}`;
     const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
-    this.pending.set(id, { kind, file, content, summary });
-    const diff = kind === 'filter' ? lineDiff(before, content) : null;
-    return { id, kind, name: path.basename(file), exists: before !== null, summary, diff, detail };
+    this.pending.set(id, { kind, action: 'write', file, content, summary });
+    // Plano novo não tem o que comparar; alterar um plano mostra as diferenças como no filtro
+    const diff = kind === 'filter' || before !== null ? lineDiff(before, content) : null;
+    return { id, kind, action: 'write', name: path.basename(file), exists: before !== null, summary, diff, detail };
+  }
+
+  // ---------- planos do Build Planner (arquétipos) ----------
+  isOverlayPlan(file) {
+    return path.basename(file).startsWith(PLAN_PREFIX);
+  }
+  listPlans() {
+    if (!fs.existsSync(this.plannerDir)) return [];
+    return fs
+      .readdirSync(this.plannerDir)
+      .filter((f) => /\.build$/i.test(f))
+      .map((f) => {
+        const st = fs.statSync(path.join(this.plannerDir, f));
+        return { nome: f.replace(/\.build$/i, ''), do_overlay: this.isOverlayPlan(f), alterado: new Date(st.mtimeMs).toISOString() };
+      });
+  }
+  /** Caminho de um plano que existe, pelo nome do arquivo ou pelo nome curto ("Lich" acha "Overlay - Lich.build"). */
+  planFile(name) {
+    const base = this.safeName(name, '.build');
+    for (const f of [base, PLAN_PREFIX + base]) {
+      const file = path.join(this.plannerDir, f);
+      if (fs.existsSync(file)) return file;
+    }
+    const all = this.listPlans().map((p) => p.nome);
+    throw new Error(`Plano "${name}" não existe. Planos: ${all.join(', ') || 'nenhum'}`);
+  }
+  readPlan(name) {
+    const file = this.planFile(name);
+    const text = fs.readFileSync(file, 'utf8');
+    if (text.length > 300000) throw new Error('Plano grande demais para ler pelo overlay.');
+    let json;
+    try {
+      json = JSON.parse(text.replace(/^\uFEFF/, ''));
+    } catch {
+      throw new Error(`O plano "${path.basename(file)}" não é um JSON válido.`);
+    }
+    const overlay = this.isOverlayPlan(file);
+    return {
+      arquivo: path.basename(file),
+      do_overlay: overlay,
+      // Para alterar: proponha com este nome. Plano que não é do overlay é protegido: o nome novo cria uma cópia.
+      nome_para_propor: overlay ? path.basename(file).slice(PLAN_PREFIX.length).replace(/\.build$/i, '') : null,
+      ...describePlan(json),
+    };
+  }
+  /** Exclusão de um plano do overlay: só com o clique do jogador; o arquivo vai para as cópias do overlay. */
+  proposePlanRemoval(name) {
+    const file = this.planFile(name);
+    if (!this.isOverlayPlan(file)) {
+      throw new Error(
+        `"${path.basename(file)}" não foi criado pelo overlay (é um plano padrão, do jogo ou de outra ferramenta) e não pode ser alterado nem excluído. ` +
+          'Para mudar, crie uma cópia com propor_plano_arvore e outro nome.'
+      );
+    }
+    const id = `p${++this.seq}`;
+    this.pending.set(id, { kind: 'build', action: 'delete', file });
+    let detail = '';
+    try {
+      const json = JSON.parse(fs.readFileSync(file, 'utf8'));
+      detail = `${(json.passives || []).length} nós`;
+    } catch {
+      // arquivo estranho: exclui do mesmo jeito, com cópia
+    }
+    return { id, kind: 'build', action: 'delete', name: path.basename(file), exists: true, summary: '', detail };
   }
   proposeFilter(name, content, summary) {
     const errors = validateFilter(content);
@@ -198,7 +289,9 @@ class GameFiles {
   }
   proposePlan(input, ch) {
     const json = buildPlanJson(input, ch);
-    const file = path.join(this.plannerDir, this.safeName('Overlay - ' + input.nome, '.build'));
+    // Só grava com o prefixo do overlay: planos do jogo ou de outras ferramentas nunca são sobrescritos
+    const short = String(input.nome || '').replace(/\.build$/i, '').trim();
+    const file = path.join(this.plannerDir, this.safeName(short.startsWith(PLAN_PREFIX) ? short : PLAN_PREFIX + short, '.build'));
     const levels = json.passives.filter((p) => p.level_interval || p.additional_text).length;
     const detail = `${json.passives.length} nós (${levels} com nível ou nota)${json.skills ? `, ${json.skills.length} gemas` : ''}${json.ascendancy ? `, ascendência ${json.ascendancy}` : ''}`;
     return this.propose('build', file, JSON.stringify(json, null, 2), input.resumo || input.descricao || '', detail);
@@ -212,6 +305,7 @@ class GameFiles {
     const okDir = p.kind === 'filter' ? this.dir : this.plannerDir;
     const okExt = p.kind === 'filter' ? '.filter' : '.build';
     if (path.dirname(p.file) !== okDir || !p.file.toLowerCase().endsWith(okExt)) throw new Error('Destino não permitido.');
+    if (p.kind === 'build' && !this.isOverlayPlan(p.file)) throw new Error('Só planos criados pelo overlay podem ser alterados ou excluídos.');
     let backup = null;
     if (fs.existsSync(p.file)) {
       fs.mkdirSync(this.backupDir, { recursive: true });
@@ -219,13 +313,17 @@ class GameFiles {
       backup = path.join(this.backupDir, `${stamp} ${path.basename(p.file)}`);
       fs.copyFileSync(p.file, backup);
     }
+    if (p.action === 'delete') {
+      if (fs.existsSync(p.file)) fs.unlinkSync(p.file);
+      return { kind: p.kind, action: 'delete', name: path.basename(p.file), file: p.file, backup };
+    }
     fs.mkdirSync(okDir, { recursive: true });
     fs.writeFileSync(p.file, p.content, 'utf8');
-    return { kind: p.kind, name: path.basename(p.file), file: p.file, backup };
+    return { kind: p.kind, action: 'write', name: path.basename(p.file), file: p.file, backup };
   }
   discard(id) {
     this.pending.delete(id);
   }
 }
 
-module.exports = { GameFiles, validateFilter, lineDiff, buildPlanJson };
+module.exports = { GameFiles, validateFilter, lineDiff, buildPlanJson, describePlan, PLAN_PREFIX };

@@ -4,6 +4,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const guides = require('./guides');
+const { lineDiff } = require('./gameFiles');
 
 const LEVELS = {
   iniciante: 'Iniciante',
@@ -22,11 +24,34 @@ const slug = (s) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
+/**
+ * Skill padrão do overlay (pasta skills/, vem com o app) com esse nome? Devolve a chave do guia ou null.
+ * As padrões não podem ser alteradas nem excluídas: para mudar, o jogador cria uma cópia com outro nome.
+ */
+function defaultSkillKey(nameOrId) {
+  const key = slug(nameOrId);
+  if (!key) return null;
+  return (
+    Object.keys(guides.GUIDES).find((k) => {
+      const g = guides.GUIDES[k];
+      return [k, g.title, g.file.replace(/\.md$/, '')].some((n) => slug(n) === key);
+    }) || null
+  );
+}
+
+const defaultError = (name, key) =>
+  new Error(
+    `"${name}" é uma skill padrão do overlay ("${guides.GUIDES[key].title}") e não pode ser alterada nem excluída. ` +
+      'Para mudar, crie uma cópia com outro nome (leia o texto com ler_skill e salve com salvar_skill).'
+  );
+
 class Knowledge {
   constructor(file) {
     this.file = file;
     this.data = { memories: [], skills: [], activeSkill: null, experience: null };
     this.version = 0; // muda a cada alteração, para o assistente saber quando avisar o modelo
+    this.pending = new Map(); // id -> alteração ou exclusão de skill esperando o jogador aprovar na tela
+    this.seq = 0;
     this.load();
   }
 
@@ -87,6 +112,7 @@ class Knowledge {
     const desc = clean(description, LIMITS.skillDescription);
     const now = new Date().toISOString();
     let s = this.findSkill(n);
+    if (!s && defaultSkillKey(n)) throw defaultError(n, defaultSkillKey(n));
     if (s) Object.assign(s, { name: n, description: desc || s.description, instructions: ins, updated: now });
     else {
       if (this.data.skills.length >= LIMITS.skills) throw new Error(`Já existem ${LIMITS.skills} skills. Apague alguma antes.`);
@@ -98,11 +124,70 @@ class Knowledge {
   }
 
   removeSkill(nameOrId) {
-    const s = this.findSkill(nameOrId);
-    if (!s) throw new Error(`Não achei a skill "${nameOrId}".`);
+    const s = this.userSkill(nameOrId);
     this.data.skills = this.data.skills.filter((x) => x !== s);
     if (this.data.activeSkill === s.id) this.data.activeSkill = null;
     this.save();
+  }
+
+  /** Acha uma skill do jogador para alterar ou excluir; recusa as padrões do overlay. */
+  userSkill(nameOrId) {
+    const s = this.findSkill(nameOrId);
+    if (s) return s;
+    const key = defaultSkillKey(nameOrId);
+    if (key) throw defaultError(nameOrId, key);
+    const names = this.data.skills.map((x) => x.name).join(', ');
+    throw new Error(`Não achei a skill "${nameOrId}". Skills do jogador: ${names || 'nenhuma'}.`);
+  }
+
+  /**
+   * Alteração de uma skill que já existe: não grava, devolve uma proposta para o jogador aprovar na tela
+   * (mesmo formato das propostas de arquivo: id, kind, action, name, diff...).
+   */
+  proposeSkillUpdate({ name, description, instructions }) {
+    const s = this.userSkill(name);
+    const ins = clean(instructions, LIMITS.skillInstructions);
+    if (!ins) throw new Error('A skill precisa de instruções.');
+    const desc = clean(description, LIMITS.skillDescription) || s.description;
+    const before = `${s.description || ''}\n\n${s.instructions}`;
+    const after = `${desc || ''}\n\n${ins}`;
+    if (before === after) throw new Error(`A skill "${s.name}" já está assim; nada para alterar.`);
+    const id = `k${++this.seq}`;
+    this.pending.set(id, { action: 'update', skillId: s.id, description: desc, instructions: ins });
+    return { id, kind: 'skill', action: 'update', name: s.name, exists: true, summary: desc || '', diff: lineDiff(before, after) };
+  }
+
+  /** Exclusão de uma skill do jogador: também só com o clique do jogador. */
+  proposeSkillRemoval(nameOrId) {
+    const s = this.userSkill(nameOrId);
+    const id = `k${++this.seq}`;
+    this.pending.set(id, { action: 'delete', skillId: s.id });
+    const detail = s.id === this.data.activeSkill ? 'É a skill ativa: ela será desativada.' : '';
+    return { id, kind: 'skill', action: 'delete', name: s.name, exists: true, summary: s.description || '', detail };
+  }
+
+  isProposal(id) {
+    return this.pending.has(id);
+  }
+
+  /** Aplica a proposta aprovada na tela. */
+  applyProposal(id) {
+    const p = this.pending.get(id);
+    if (!p) throw new Error('Essa proposta não existe mais (o overlay foi reiniciado ou ela já foi usada).');
+    this.pending.delete(id);
+    const s = this.data.skills.find((x) => x.id === p.skillId);
+    if (!s) throw new Error('A skill não existe mais.');
+    if (p.action === 'delete') {
+      this.removeSkill(s.id);
+      return { kind: 'skill', action: 'delete', name: s.name };
+    }
+    Object.assign(s, { description: p.description, instructions: p.instructions, updated: new Date().toISOString() });
+    this.save();
+    return { kind: 'skill', action: 'update', name: s.name };
+  }
+
+  discardProposal(id) {
+    this.pending.delete(id);
   }
 
   /** Ativa uma skill pelo nome/id, ou desativa com null/vazio. Devolve a skill ativa (ou null). */
@@ -152,4 +237,4 @@ class Knowledge {
   }
 }
 
-module.exports = { Knowledge, LIMITS, LEVELS, slug };
+module.exports = { Knowledge, LIMITS, LEVELS, slug, defaultSkillKey };
