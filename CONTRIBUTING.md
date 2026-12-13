@@ -19,6 +19,17 @@ npm start
 
 Para usar o chat você precisa de uma chave da API da Anthropic (veja o README).
 
+## Contribuir com um agente de IA
+
+Dá para contribuir com a ajuda de um agente (Claude Code, Codex, Cursor, Copilot e outros):
+
+- **[CLAUDE.md](CLAUDE.md)** e **[AGENTS.md](AGENTS.md)** apresentam o projeto ao agente e apontam para este arquivo.
+- A skill **contribuir** (`.claude/skills/contribuir/`) leva o agente da ideia ao pull request; a **revisar-pr** revisa um PR. No Claude Code, peça algo como "quero adicionar X ao overlay"; em outros agentes, peça para seguir o arquivo `SKILL.md` da skill.
+- As skills não copiam regras: **este arquivo é a fonte da verdade**, e elas o leem na hora. Para mudar a política de colaboração, edite só o CONTRIBUTING.
+- Para ver a interface sem o jogo e sem a chave, rode `npm run ui-preview`: ele salva um print de cada aba em `out/ui-preview/`. Para atualizar os prints do README, rode `npm run ui-preview -- docs`.
+
+O agente não substitui a sua revisão: confira o diff e teste antes de abrir o PR, como faria sem ele.
+
 ## Testes
 
 ```powershell
@@ -113,6 +124,13 @@ atualização de dependências e actions; eles passam pelas mesmas regras.
    git tag -a vX.Y.Z -m vX.Y.Z
    git push origin vX.Y.Z
    ```
-5. Crie a release no GitHub a partir da tag, com as notas da seção do CHANGELOG.
+5. O envio da tag dispara o pipeline **Release** (`.github/workflows/release.yml`): ele roda os
+   testes, confere que a tag bate com a versão do `package.json` e que o CHANGELOG tem a seção
+   da versão, gera o instalador (`npm run dist`) e publica a release com o
+   `PoE2-Overlay-Setup-X.Y.Z.exe`, o `SHA256SUMS.txt` e as notas tiradas do CHANGELOG
+   (`npm run release-notes -- vX.Y.Z` mostra essas notas antes).
+6. Acompanhe em **Actions** e confira a release publicada.
+
+Para gerar o instalador na sua máquina sem publicar: `npm run dist` (sai em `dist/`).
 
 Erro numa versão publicada vira uma versão de correção nova; nunca reescreva uma tag publicada.

@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # O pipeline de release roda os testes antes de gerar o instalador
+  workflow_call:
 
 permissions:
   contents: read

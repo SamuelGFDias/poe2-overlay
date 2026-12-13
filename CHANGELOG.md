@@ -7,26 +7,24 @@ usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
-### Adicionado
-
-- Licença MIT, `CONTRIBUTING.md`, `SECURITY.md`, este changelog e templates de issue e de
-  pull request, para abrir o projeto à comunidade.
-- CI no GitHub Actions (`npm test` no Windows), `CODEOWNERS`, Dependabot e proteção da
-  branch `main` (PR obrigatório, CI passando, sem push forçado nem exclusão).
-- README com seções para quem chega de fora: requisitos, instalação, configuração da chave
-  da Anthropic, licença e créditos dos dados.
-
-### Alterado
-
-- O README usa uma referência `op://` genérica de exemplo.
-- `.gitignore` também ignora `config.json`, `.env` e os ajustes locais do Claude Code.
-
 ## [0.1.0] - 2026-12-13
 
-Primeira versão.
+Primeira versão pública.
+
+### Instalar
+
+Baixe o `PoE2-Overlay-Setup-0.1.0.exe` abaixo e execute. O instalador não está assinado, então o Windows
+pode mostrar "O Windows protegeu o seu PC": clique em **Mais informações** › **Executar assim mesmo**.
+Confira o arquivo com o `SHA256SUMS.txt` se quiser. Depois, cole a sua chave da API da Anthropic em **Ajustes**.
 
 ### Adicionado
 
+- Instalador para Windows (`PoE2-Overlay-Setup-X.Y.Z.exe`), gerado e publicado pelo pipeline de release quando
+  uma tag `vX.Y.Z` é enviada; no app instalado, "Abrir com o Windows" fica no menu do ícone perto do relógio.
+- Licença MIT, `CONTRIBUTING.md`, `SECURITY.md`, este changelog, templates de issue e de pull request,
+  CI no GitHub Actions, `CODEOWNERS`, Dependabot e proteção da branch `main`.
+- `CLAUDE.md`, `AGENTS.md` e as skills **contribuir** e **revisar-pr** para quem contribui com um agente de IA.
+- `npm run ui-preview`: prints de todas as abas com dados de exemplo, sem jogo nem chave da API.
 - Janela transparente por cima do PoE2 (tela cheia em janela) com chat do Claude, atalhos
   globais, ícone na área de notificação e abertura junto com o jogo.
 - Leitura do personagem pelo Path of Building 2: build salva, código ou link (`pobb.in`,

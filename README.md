@@ -2,6 +2,8 @@
 
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 ![Plataforma: Windows](https://img.shields.io/badge/plataforma-Windows%2010%2F11-0078d4.svg)
+[![Release](https://img.shields.io/github/v/release/SamuelGFDias/poe2-overlay?label=release)](https://github.com/SamuelGFDias/poe2-overlay/releases/latest)
+[![CI](https://github.com/SamuelGFDias/poe2-overlay/actions/workflows/ci.yml/badge.svg)](https://github.com/SamuelGFDias/poe2-overlay/actions/workflows/ci.yml)
 
 Janela transparente que fica por cima do Path of Exile 2 com um chat de IA (Claude). Ela lê o seu personagem pelo Path of Building 2 ou por um print da tela e sugere melhorias na árvore de passivas, nas gemas e nos equipamentos. Também edita os seus filtros de loot e monta planos para o Planejador de Arquétipo do jogo, sempre com a sua aprovação.
 
@@ -39,7 +41,20 @@ O app **não mexe no cliente do jogo**: é uma janela separada, como os overlays
 
 ## Instalação
 
-Ainda não há instalador; o app roda a partir do código:
+### Pelo instalador (recomendado)
+
+1. Baixe o `PoE2-Overlay-Setup-X.Y.Z.exe` da [última release](https://github.com/SamuelGFDias/poe2-overlay/releases/latest) e execute. Ele instala só para o seu usuário, sem pedir administrador, e cria os atalhos no menu Iniciar e na área de trabalho.
+2. O instalador ainda não é assinado digitalmente, então o Windows pode mostrar "O Windows protegeu o seu PC". Clique em **Mais informações** › **Executar assim mesmo**. Se quiser conferir o arquivo, compare o hash com o `SHA256SUMS.txt` da release:
+   ```powershell
+   Get-FileHash .\PoE2-Overlay-Setup-*.exe -Algorithm SHA256
+   ```
+3. Abra o PoE2 Overlay e cole a sua chave da API em **Ajustes** (veja [Chave da API da Anthropic](#chave-da-api-da-anthropic)).
+
+Para abrir junto com o Windows (e aparecer sozinho quando o jogo abrir), clique com o botão direito no ícone do overlay perto do relógio e marque **Abrir com o Windows**. Para atualizar, instale a versão nova por cima. Para desinstalar, use **Configurações do Windows › Aplicativos**; as configurações, conversas e o modelo de voz ficam em `%APPDATA%\poe2-overlay` (apague a pasta se quiser removê-los também).
+
+### Pelo código
+
+Para quem vai mexer no projeto ou prefere rodar do código:
 
 ```powershell
 git clone https://github.com/SamuelGFDias/poe2-overlay.git
@@ -50,7 +65,7 @@ npm start
 
 Para abrir pelo menu Iniciar e junto com o jogo, veja [Abrir pelo menu Iniciar e junto com o jogo](#abrir-pelo-menu-iniciar-e-junto-com-o-jogo). Para atualizar: `git pull` e `npm install` de novo. Para desinstalar: `npm run autostart:off`, apague o atalho "PoE2 Overlay" do menu Iniciar, a pasta do projeto e, se quiser apagar também configurações, conversas e modelo de voz, a pasta `%APPDATA%\poe2-overlay`.
 
-Quem usa o [Claude Code](https://claude.com/claude-code) pode abrir a pasta do projeto e pedir "configura o overlay para mim": a skill `configurar-overlay` faz esses passos e confere cada um (veja [Skills de IA](#skills-de-ia-para-configurar-e-manter)).
+Quem usa o [Claude Code](https://claude.com/claude-code) pode abrir a pasta do projeto e pedir "configura o overlay para mim": a skill `configurar-overlay` faz esses passos e confere cada um (veja [Skills de IA](#skills-de-ia-para-configurar-manter-e-contribuir)).
 
 ## Chave da API da Anthropic
 
@@ -90,6 +105,8 @@ Crie uma chave em [console.anthropic.com](https://console.anthropic.com/settings
    - A variável `ANTHROPIC_API_KEY` ou o login do `ant auth login`.
 
 ## Abrir pelo menu Iniciar e junto com o jogo
+
+No app instalado, os atalhos já vêm do instalador e a opção fica no menu do ícone perto do relógio. Rodando do código:
 
 ```powershell
 npm run shortcut       # cria "PoE2 Overlay" no menu Iniciar
@@ -269,13 +286,17 @@ Cada mensagem usa a API da Anthropic e é cobrada por uso. Na aba **Ajustes** d�
 
 O app usa cache de prompt para baratear as conversas longas.
 
-## Skills de IA para configurar e manter
+## Skills de IA para configurar, manter e contribuir
 
 A pasta `.claude/skills/` traz skills do Claude Code. Abra o Claude Code na pasta do projeto e peça em português, por exemplo "configura o overlay para mim":
 
 - **configurar-overlay**: instalação do zero (dependências, chave pela 1Password ou outra forma, modo de vídeo do jogo, menu Iniciar e abertura com o jogo), conferindo cada passo.
 - **diagnosticar-overlay**: atalho que não abre, overlay que não aparece, erro de chave ou do 1Password, build não reconhecida.
 - **atualizar-arvore**: atualiza a árvore de passivas depois de patch ou liga nova e confere com os testes.
+- **contribuir**: leva uma funcionalidade nova ou uma correção da ideia até o pull request ("quero adicionar X ao overlay").
+- **revisar-pr**: revisa um pull request antes do merge.
+
+As skills de colaboração não guardam as regras: elas leem o [CONTRIBUTING.md](CONTRIBUTING.md) na hora em que rodam, então quem mantém o projeto muda a política só nele. O [CLAUDE.md](CLAUDE.md) (e o [AGENTS.md](AGENTS.md), para outros agentes como Codex, Cursor e Copilot) apresenta o projeto ao agente e aponta para esses arquivos.
 
 ## Atualizar a árvore de passivas
 
@@ -303,7 +324,8 @@ npm run build-tree
 - `src/pobControl.js` e `src/pobAutomation.js`: personagens da conta (aba Personagem), que comanda a janela do PoB2 (cliques e teclas via user32.dll, com o koffi) e lê a lista de personagens que ele grava
 - `scripts/build-tree.js`: gera `data/tree.json` a partir dos dados do PoB2
 - `test/`: testes (`npm test`)
-- `.claude/skills/`: skills do Claude Code para configurar e manter o overlay
+- `scripts/ui-preview/`: prints de todas as abas com dados de exemplo (`npm run ui-preview`)
+- `.claude/skills/`, `CLAUDE.md`, `AGENTS.md`: instruções e skills para agentes de IA (configurar, manter e contribuir)
 
 Ideias para depois: rodar o motor de cálculo do PoB2 para medir o ganho de cada nó (como fazem os projetos `pob2-mcp`) e preço de itens via poe.ninja.
 
