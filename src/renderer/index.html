@@ -116,14 +116,28 @@
     <!-- ===== Ajustes (salvam ao mudar) ===== -->
     <section id="view-settings" class="view hidden">
       <div class="scroll">
+        <div class="sec">Provedor de IA</div>
+        <div class="group">
+          <label class="setrow"><span class="txt">Provedor<small>Quem responde no chat</small></span>
+            <select id="set-provider"></select>
+          </label>
+          <label class="setrow"><span class="txt">Como conectar<small id="auth-hint">Pela chave da API do provedor</small></span>
+            <select id="set-auth"></select>
+          </label>
+          <div class="setrow col">
+            <span class="txt"><span id="key-label">Chave da API</span><small id="key-state"></small></span>
+            <div class="row">
+              <input id="set-key" type="password" placeholder="sk-ant-... ou op://cofre/item/campo">
+              <button id="btn-save-key" class="pill primary">Salvar</button>
+              <button id="btn-clear-key" class="pill">Apagar</button>
+            </div>
+          </div>
+        </div>
+
         <div class="sec">Assistente</div>
         <div class="group">
-          <label class="setrow"><span class="txt">Modelo<small>Opus analisa melhor; Haiku é bem mais barato</small></span>
-            <select id="set-model">
-              <option value="claude-opus-5-5">Opus 5.5</option>
-              <option value="claude-sonnet-5-5">Sonnet 5.5</option>
-              <option value="claude-haiku-5-5">Haiku 5.5</option>
-            </select>
+          <label class="setrow"><span class="txt">Modelo<small id="model-hint"></small></span>
+            <select id="set-model"></select>
           </label>
           <label class="setrow"><span class="txt">Esforço<small>Quanto ele pensa antes de responder</small></span>
             <select id="set-effort">
@@ -132,14 +146,6 @@
               <option value="high">Alto</option>
             </select>
           </label>
-          <div class="setrow col">
-            <span class="txt">Chave da API Anthropic<small id="key-state"></small></span>
-            <div class="row">
-              <input id="set-key" type="password" placeholder="sk-ant-... ou op://cofre/item/campo">
-              <button id="btn-save-key" class="pill primary">Salvar</button>
-              <button id="btn-clear-key" class="pill">Apagar</button>
-            </div>
-          </div>
         </div>
 
         <div class="sec">Aparência</div>

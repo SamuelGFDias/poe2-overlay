@@ -13,6 +13,7 @@ const { GameFiles } = require('./gameFiles');
 const pobFolder = require('./pobFolder');
 const pobAuto = require('./pobAutomation');
 const { Transcriber } = require('./transcriber');
+const providers = require('./providers');
 
 // Mesma pasta de dados rodando do código (npm start) ou instalado: %APPDATA%\poe2-overlay.
 // POE2_OVERLAY_DATA troca a pasta (para testar uma segunda cópia sem mexer na sua).
@@ -120,7 +121,7 @@ async function applyConfig() {
     }
     if (keyError) send('chat:error', keyError);
   }
-  assistant.configure({ apiKey, model: cfg.model, effort: cfg.effort });
+  assistant.configure({ provider: cfg.provider, authMode: cfg.authMode, apiKey, model: cfg.model, effort: cfg.effort });
 }
 
 // ---------- janela ----------
@@ -617,11 +618,15 @@ function opacitySetting(cfg) {
 }
 ipcMain.handle('settings:get', () => {
   const cfg = readConfig();
+  const choice = providers.resolve(cfg);
   return {
+    providers: providers.catalog(),
+    provider: choice.provider.id,
+    authMode: choice.authMode,
     hasKey: !!getApiKey(cfg),
     keyRef: getApiKeyRef(cfg),
     keySource,
-    model: cfg.model || 'claude-opus-5-5',
+    model: choice.model,
     effort: cfg.effort || 'medium',
     resistPenalty: resistSetting(cfg),
     gameLanguage: cfg.gameLanguage === 'en' ? 'en' : 'pt',
@@ -646,6 +651,11 @@ ipcMain.handle('settings:set', async (_e, s) => {
     else return { ok: false, error: 'O Windows não liberou criptografia para guardar a chave. Use a variável ANTHROPIC_API_KEY.' };
   }
   if (s.opacity !== undefined && Number.isFinite(Number(s.opacity))) cfg.opacity = Math.round(Math.min(100, Math.max(30, Number(s.opacity))));
+  if (s.provider) {
+    cfg.provider = providers.get(s.provider).id;
+    cfg.model = providers.resolve(cfg).model; // modelo que o provedor novo oferece
+  }
+  if (s.authMode) cfg.authMode = s.authMode;
   if (s.model) cfg.model = s.model;
   if (s.effort) cfg.effort = s.effort;
   if (s.gameLanguage === 'pt' || s.gameLanguage === 'en') {

@@ -10,7 +10,8 @@ const names = [...src.matchAll(/^\s{2}(\w+):/gm)].map((m) => m[1]);
 // Eventos que a prévia dispara de verdade (via webContents.send) e ações que o script responde
 const EVENTS = { onTool: 'chat:tool', onProposal: 'files:proposal', onPobTiming: 'pob:timing' };
 const INVOKE = { pasteImage: 'screenshot:paste', pendingImages: 'screenshot:full' };
-const OK = { ok: true, hasKey: true, gameLanguage: 'pt', messages: 0, items: [], data: { memories: [], skills: [] }, model: 'claude-opus-5-5', effort: 'medium', resistPenalty: 0, opacity: 93, characters: [] };
+const providers = require(path.join(__dirname, '..', '..', 'src', 'providers'));
+const OK = { ok: true, providers: providers.catalog(), provider: 'anthropic', authMode: 'api', hasKey: true, gameLanguage: 'pt', messages: 0, items: [], data: { memories: [], skills: [] }, model: 'claude-opus-5-5', effort: 'medium', resistPenalty: 0, opacity: 93, characters: [] };
 
 const api = {};
 for (const k of names) {

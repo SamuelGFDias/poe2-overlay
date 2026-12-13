@@ -1,5 +1,7 @@
 // Testa o caminho build do PoB2 -> personagem -> consultas da árvore -> texto enviado ao Claude (sem chamar a API).
 'use strict';
+// Provedor do Claude com um cliente falso no lugar da API
+const withClient = (client) => Object.assign(Object.create(require('../src/providers/anthropic').AnthropicProvider.prototype), { client });
 const test = require('node:test');
 const assert = require('node:assert');
 const zlib = require('zlib');
@@ -148,7 +150,7 @@ test('memória e skills: guardar, ativar e enviar ao modelo como mensagem de sis
     { content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn' },
     { content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn' },
   ];
-  a.client = {
+  a.provider = withClient({
     beta: {
       messages: {
         stream: (params) => {
@@ -158,7 +160,7 @@ test('memória e skills: guardar, ativar e enviar ao modelo como mensagem de sis
         },
       },
     },
-  };
+  });
   const ev = { text() {}, tool() {}, done() {} };
 
   await a.send('Lembra que eu prefiro minions', ev);
@@ -225,10 +227,10 @@ test('histórico: salva, lista, reabre e continua a conversa', async () => {
   const ev = { text() {}, tool() {}, done() {} };
 
   const a = new Assistant();
-  a.client = fakeClient([
+  a.provider = withClient(fakeClient([
     { content: [{ type: 'tool_use', id: 't1', name: 'buscar_passivas', input: { consulta: 'life' } }], stop_reason: 'tool_use' },
     { content: [{ type: 'text', text: 'Pegue mais vida.' }], stop_reason: 'end_turn' },
-  ]);
+  ]));
   a.setCharacter({ className: 'Witch', ascendancy: 'Infernalist', level: 40, stats: {}, nodes: [], skillGroups: [], equipment: {}, treeVersion: '1_0' });
   await a.send('Como aumento minha vida?', ev);
   const firstId = a.conversationId;
@@ -249,7 +251,7 @@ test('histórico: salva, lista, reabre e continua a conversa', async () => {
 
   // Reabre e continua: o histórico antigo vai inteiro, sem reenviar o personagem
   const b = new Assistant();
-  b.client = fakeClient([{ content: [{ type: 'text', text: 'Continuando.' }], stop_reason: 'end_turn' }]);
+  b.provider = withClient(fakeClient([{ content: [{ type: 'text', text: 'Continuando.' }], stop_reason: 'end_turn' }]));
   const before = JSON.parse(JSON.stringify(conv.history));
   b.loadConversation(conv);
   await b.send('E resistência?', ev);
@@ -268,7 +270,7 @@ test('prints pendentes: remover um, remover todos e enviar só os que ficaram', 
   const { Assistant } = require('../src/assistant');
   const a = new Assistant();
   const sent = [];
-  a.client = { beta: { messages: { stream: (p) => { sent.push(JSON.parse(JSON.stringify(p.messages))); return { on() {}, finalMessage: async () => ({ content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn' }) }; } } } };
+  a.provider = withClient({ beta: { messages: { stream: (p) => { sent.push(JSON.parse(JSON.stringify(p.messages))); return { on() {}, finalMessage: async () => ({ content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn' }) }; } } } });
   a.addImage('AAA', 'thumb-a');
   a.addImage('BBB', 'thumb-b');
   a.addImage('CCC', 'thumb-c');

@@ -1,6 +1,6 @@
 // Chat com o Claude: mantém o histórico, anexa o personagem/prints e executa as ferramentas da árvore.
 'use strict';
-const Anthropic = require('@anthropic-ai/sdk');
+const providers = require('./providers');
 const treeApi = require('./tree');
 const { resistLine } = require('./resists');
 const i18n = require('./i18n');
@@ -361,10 +361,6 @@ const TOOL_STATUS = {
   propor_plano_arvore: 'Montando o plano para o planejador do jogo',
 };
 
-// Opus e Sonnet 5.5 devolvem notas curtas de progresso entre ferramentas com display "updates";
-// nos outros modelos o pensamento fica oculto e a linha de status mostra só as fases.
-const UPDATES_BETA = 'thinking-display-updates-2026-08-18';
-const supportsUpdates = (model) => /^claude-(opus|sonnet)-5-5/.test(model);
 
 function characterBlock(ch, language = 'en') {
   const summary = treeApi.allocatedSummary(ch.nodes, ch.className);
@@ -406,8 +402,9 @@ class Assistant {
     this.character = null;
     this.pendingCharacter = false;
     this.pendingImages = [];
-    this.client = null;
-    this.model = 'claude-opus-5-5';
+    this.provider = null; // provedor de IA (src/providers), criado em configure()
+    this.providerId = providers.DEFAULT_PROVIDER;
+    this.model = providers.get(this.providerId).defaultModel;
     this.effort = 'medium';
     this.knowledge = null; // Knowledge (memória e skills), opcional
     this.knowledgeSeen = -1; // versão da memória que o modelo já recebeu nesta conversa
@@ -442,10 +439,12 @@ class Assistant {
     this.knowledgeSeen = -1;
   }
 
-  configure({ apiKey, model, effort }) {
-    // Sem chave salva, o SDK procura ANTHROPIC_API_KEY ou o login do `ant auth login`.
-    this.client = apiKey ? new Anthropic({ apiKey }) : new Anthropic();
-    if (model) this.model = model;
+  configure({ provider, authMode, apiKey, model, effort } = {}) {
+    const choice = providers.resolve({ provider, authMode, model: model || this.model });
+    this.providerId = choice.provider.id;
+    this.authMode = choice.authMode;
+    this.provider = choice.provider.create({ apiKey });
+    this.model = choice.model;
     if (effort) this.effort = effort;
   }
 
@@ -642,7 +641,7 @@ class Assistant {
    * events: { text(delta), tool(name), done(), error(msg) }
    */
   async send(userText, events) {
-    if (!this.client) this.configure({});
+    if (!this.provider) this.configure({});
     const snapshot = { len: this.history.length, ch: this.pendingCharacter, imgs: [...this.pendingImages], seen: this.knowledgeSeen };
     try {
       await this._send(userText, events);
@@ -684,47 +683,32 @@ class Assistant {
     }
 
     for (let turn = 0; turn < 12; turn++) {
-      const updates = supportsUpdates(this.model);
-      const stream = this.client.beta.messages.stream({
-        model: this.model,
-        max_tokens: 32000,
-        system: SYSTEM,
-        tools: TOOLS,
-        messages: this.history,
-        cache_control: { type: 'ephemeral' },
-        output_config: { effort: this.effort },
-        ...(updates ? { thinking: { type: 'adaptive', display: 'updates' } } : {}),
-        betas: ['server-side-fallback-2026-07-01', ...(updates ? [UPDATES_BETA] : [])],
-        fallbacks: 'default',
-      });
-      stream.on('text', (delta) => events.text(delta));
-      // Linha de status: fase atual e, quando vier, a nota de progresso do modelo
-      stream.on('streamEvent', (ev) => {
-        if (ev.type !== 'content_block_start') return;
-        const t = ev.content_block && ev.content_block.type;
-        if (t === 'thinking' || t === 'redacted_thinking') status('Pensando');
-        else if (t === 'tool_use') status(TOOL_STATUS[ev.content_block.name] ? 'Preparando: ' + TOOL_STATUS[ev.content_block.name].toLowerCase() : 'Preparando uma consulta');
-        else if (t === 'text') status('Escrevendo a resposta');
-      });
-      stream.on('thinking', (_delta, snapshot) => {
-        const note = String(snapshot || '').replace(/\s+/g, ' ').trim();
-        if (note) status(note.length > 160 ? note.slice(0, 157) + '…' : note);
-      });
-      const message = await stream.finalMessage();
-      // Guarda o conteúdo inteiro (inclui blocos de thinking, que precisam voltar intactos)
-      this.history.push({ role: 'assistant', content: message.content });
+      const r = await this.provider.turn(
+        { model: this.model, effort: this.effort, system: SYSTEM, tools: TOOLS, messages: this.history },
+        {
+          text: (delta) => events.text(delta),
+          status,
+          toolStart: (name) => status(TOOL_STATUS[name] ? 'Preparando: ' + TOOL_STATUS[name].toLowerCase() : 'Preparando uma consulta'),
+          // Nota de progresso do modelo, quando vier
+          thinking: (snapshot) => {
+            const note = String(snapshot || '').replace(/\s+/g, ' ').trim();
+            if (note) status(note.length > 160 ? note.slice(0, 157) + '…' : note);
+          },
+        }
+      );
+      this.history.push(r.message);
 
-      if (message.stop_reason === 'refusal') {
+      if (r.stopReason === 'refusal') {
         events.text('\n\n_(O modelo recusou responder essa mensagem.)_');
         break;
       }
-      const toolUses = message.content.filter((b) => b.type === 'tool_use');
-      if (message.stop_reason === 'max_tokens' && toolUses.length) {
+      const toolUses = r.toolCalls;
+      if (r.stopReason === 'max_tokens' && toolUses.length) {
         events.text('\n\n_(Resposta cortada no limite de tamanho.)_');
         this.history.pop();
         break;
       }
-      if (message.stop_reason !== 'tool_use' || !toolUses.length) break;
+      if (r.stopReason !== 'tool_use' || !toolUses.length) break;
 
       const results = toolUses.map((tu) => {
         events.tool(tu.name, tu.input, toolDetail(tu.name, tu.input, this.character ? this.character.className : ''));
@@ -733,12 +717,12 @@ class Assistant {
           const input = tu.input && typeof tu.input === 'object' ? tu.input : JSON.parse(String(tu.input || '{}'));
           let out = this.runTool(tu.name, input);
           if (this.language === 'pt' && TREE_TOOLS.has(tu.name)) out = i18n.localizeNodes(out);
-          return { type: 'tool_result', tool_use_id: tu.id, content: JSON.stringify(out) };
+          return { id: tu.id, content: JSON.stringify(out) };
         } catch (e) {
-          return { type: 'tool_result', tool_use_id: tu.id, content: `Erro: ${e.message}`, is_error: true };
+          return { id: tu.id, content: `Erro: ${e.message}`, isError: true };
         }
       });
-      this.history.push({ role: 'user', content: results });
+      this.history.push(this.provider.toolResults(results));
       events.text('\n');
     }
     status(null);
