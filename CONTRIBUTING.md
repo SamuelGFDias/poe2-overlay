@@ -124,6 +124,13 @@ atualização de dependências e actions; eles passam pelas mesmas regras.
    git tag -a vX.Y.Z -m vX.Y.Z
    git push origin vX.Y.Z
    ```
-5. Crie a release no GitHub a partir da tag, com as notas da seção do CHANGELOG.
+5. O envio da tag dispara o pipeline **Release** (`.github/workflows/release.yml`): ele roda os
+   testes, confere que a tag bate com a versão do `package.json` e que o CHANGELOG tem a seção
+   da versão, gera o instalador (`npm run dist`) e publica a release com o
+   `PoE2-Overlay-Setup-X.Y.Z.exe`, o `SHA256SUMS.txt` e as notas tiradas do CHANGELOG
+   (`npm run release-notes -- vX.Y.Z` mostra essas notas antes).
+6. Acompanhe em **Actions** e confira a release publicada.
+
+Para gerar o instalador na sua máquina sem publicar: `npm run dist` (sai em `dist/`).
 
 Erro numa versão publicada vira uma versão de correção nova; nunca reescreva uma tag publicada.

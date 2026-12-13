@@ -1,0 +1,57 @@
+name: Release
+
+# Enviar uma tag vX.Y.Z gera o instalador do Windows e publica a release daquela tag.
+#   git tag -a v0.1.0 -m v0.1.0
+#   git push origin v0.1.0
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: release
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+
+      - name: Notas da release (confere a tag com a versão e o CHANGELOG)
+        shell: bash
+        run: node scripts/release-notes.js "$GITHUB_REF_NAME" release-notes.md
+
+      - name: Gerar o instalador
+        run: npm run dist
+
+      - name: Hashes
+        shell: bash
+        working-directory: dist
+        run: sha256sum PoE2-Overlay-Setup-*.exe > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Publicar a release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/PoE2-Overlay-Setup-*.exe dist/SHA256SUMS.txt \
+            --title "PoE2 Overlay $GITHUB_REF_NAME" \
+            --notes-file release-notes.md \
+            --verify-tag

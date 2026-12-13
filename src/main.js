@@ -14,6 +14,10 @@ const pobFolder = require('./pobFolder');
 const pobAuto = require('./pobAutomation');
 const { Transcriber } = require('./transcriber');
 
+// Mesma pasta de dados rodando do código (npm start) ou instalado: %APPDATA%\poe2-overlay.
+// POE2_OVERLAY_DATA troca a pasta (para testar uma segunda cópia sem mexer na sua).
+app.setPath('userData', process.env.POE2_OVERLAY_DATA || path.join(app.getPath('appData'), 'poe2-overlay'));
+
 // 'Control+`' é a tecla de aspas (à esquerda do 1) no teclado ABNT2 (VK_OEM_3); F1 fica por último porque a Steam o usa
 const HOTKEY_TOGGLE = ['Control+`', 'Control+Shift+Space', 'Control+Alt+Space', 'Control+Shift+F1'];
 const HOTKEY_SCREENSHOT = ['Control+Shift+S', 'Control+Alt+S', 'Control+Shift+F2'];
@@ -39,14 +43,17 @@ function writeConfig(cfg) {
   fs.writeFileSync(configFile(), JSON.stringify(cfg, null, 2));
 }
 // Referência do 1Password (op://...) para a chave: fica em config.local.json na pasta do projeto
-// ou nas configurações do app. Só a referência é gravada; a chave é lida na hora pelo `op read`.
-const localConfigFile = path.join(__dirname, '..', 'config.local.json');
+// (ou na pasta de dados, no app instalado) ou nas configurações do app. Só a referência é gravada;
+// a chave é lida na hora pelo `op read`.
 function readLocalConfig() {
-  try {
-    return JSON.parse(fs.readFileSync(localConfigFile, 'utf8'));
-  } catch {
-    return {};
+  for (const file of [path.join(__dirname, '..', 'config.local.json'), path.join(app.getPath('userData'), 'config.local.json')]) {
+    try {
+      return JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch {
+      // tenta o próximo
+    }
   }
+  return {};
 }
 function getApiKeyRef(cfg) {
   return cfg.apiKeyRef || readLocalConfig().apiKeyRef || process.env.POE2_OVERLAY_KEY_REF || '';
@@ -710,6 +717,18 @@ function createTray(toggleKey) {
       { label: 'Mostrar overlay' + (toggleKey ? `\t${toggleKey}` : ''), click: () => showOverlay() },
       { label: 'Esconder', click: () => hideOverlay() },
       { type: 'separator' },
+      // No app instalado, abrir com o Windows fica aqui (rodando do código: npm run autostart)
+      ...(app.isPackaged
+        ? [
+            {
+              label: 'Abrir com o Windows (aparece quando o jogo abre)',
+              type: 'checkbox',
+              checked: app.getLoginItemSettings({ args: ['--background'] }).openAtLogin,
+              click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked, args: ['--background'] }),
+            },
+            { type: 'separator' },
+          ]
+        : []),
       { label: 'Sair do PoE2 Overlay', click: () => app.quit() },
     ])
   );
