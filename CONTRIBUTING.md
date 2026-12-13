@@ -61,16 +61,57 @@ Depois de um patch do jogo, rode o script, confira o diff e rode `npm test`.
 - Atualize o `README.md` quando mudar algo que o usuário vê, e o `CHANGELOG.md` na seção
   `[Não lançado]`.
 
+## Regras da branch `main`
+
+A `main` é protegida no GitHub. Toda mudança entra por pull request:
+
+| Regra | Valor |
+|---|---|
+| Exigir pull request para mudar a `main` | Sim, inclusive para administradores |
+| Aprovações exigidas | 0: o mantenedor pode fazer merge do próprio PR depois do CI (o GitHub não deixa ninguém aprovar o próprio PR) |
+| Descartar aprovações quando chega commit novo | Sim |
+| Verificação exigida | `test` (fluxo `CI`, `npm test` no Windows), com a branch atualizada em relação à `main` |
+| Conversas do review resolvidas antes do merge | Sim |
+| Push forçado | Bloqueado |
+| Apagar a branch | Bloqueado |
+
+O comando que aplica essas regras (para refazer ou ajustar), com o JSON em `protecao.json`:
+
+```powershell
+gh api -X PUT repos/SamuelGFDias/poe2-overlay/branches/main/protection --input protecao.json
+```
+
+```json
+{
+  "required_status_checks": { "strict": true, "checks": [ { "context": "test" } ] },
+  "enforce_admins": true,
+  "required_pull_request_reviews": {
+    "required_approving_review_count": 0,
+    "dismiss_stale_reviews": true,
+    "require_code_owner_reviews": false
+  },
+  "restrictions": null,
+  "required_linear_history": false,
+  "allow_force_pushes": false,
+  "allow_deletions": false,
+  "required_conversation_resolution": true
+}
+```
+
+O `CODEOWNERS` marca o mantenedor como revisor de tudo, e o Dependabot abre PRs mensais de
+atualização de dependências e actions; eles passam pelas mesmas regras.
+
 ## Processo de release
 
 1. Atualize `version` no `package.json` seguindo [SemVer](https://semver.org/lang/pt-BR/).
 2. Mova as entradas de `[Não lançado]` do `CHANGELOG.md` para `[X.Y.Z] - AAAA-MM-DD` e
    atualize os links de comparação no rodapé.
 3. Rode `npm test`.
-4. Commit (`Versão X.Y.Z`), tag anotada e push:
+4. Abra um PR com o commit `Versão X.Y.Z` e faça o merge depois do CI. Na `main` atualizada,
+   crie e envie a tag anotada:
    ```powershell
    git tag -a vX.Y.Z -m vX.Y.Z
-   git push origin main vX.Y.Z
+   git push origin vX.Y.Z
    ```
 5. Crie a release no GitHub a partir da tag, com as notas da seção do CHANGELOG.
 

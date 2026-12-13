@@ -11,6 +11,8 @@ usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 - Licença MIT, `CONTRIBUTING.md`, `SECURITY.md`, este changelog e templates de issue e de
   pull request, para abrir o projeto à comunidade.
+- CI no GitHub Actions (`npm test` no Windows), `CODEOWNERS`, Dependabot e proteção da
+  branch `main` (PR obrigatório, CI passando, sem push forçado nem exclusão).
 - README com seções para quem chega de fora: requisitos, instalação, configuração da chave
   da Anthropic, licença e créditos dos dados.
 
