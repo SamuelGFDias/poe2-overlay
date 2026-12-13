@@ -1,10 +1,72 @@
 # PoE2 Overlay — assistente de build com Claude
 
-Janela transparente que fica por cima do Path of Exile 2 com um chat de IA (Claude). Ela lê o seu personagem pelo Path of Building 2 ou por um print da tela e sugere melhorias na árvore de passivas, nas gemas e nos equipamentos.
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
+![Plataforma: Windows](https://img.shields.io/badge/plataforma-Windows%2010%2F11-0078d4.svg)
+
+Janela transparente que fica por cima do Path of Exile 2 com um chat de IA (Claude). Ela lê o seu personagem pelo Path of Building 2 ou por um print da tela e sugere melhorias na árvore de passivas, nas gemas e nos equipamentos. Também edita os seus filtros de loot e monta planos para o Planejador de Arquétipo do jogo, sempre com a sua aprovação.
 
 O app **não mexe no cliente do jogo**: é uma janela separada, como os overlays de preço. Assim não viola os termos da GGG.
 
-Este produto não é afiliado nem endossado pela Grinding Gear Games de forma alguma. *(This product isn't affiliated with or endorsed by Grinding Gear Games in any way.)*
+> Este produto não é afiliado nem endossado pela Grinding Gear Games de forma alguma. *(This product isn't affiliated with or endorsed by Grinding Gear Games in any way.)* Path of Exile é marca da Grinding Gear Games.
+
+*English summary: a Windows overlay for Path of Exile 2 with a Claude chat that reads your character from Path of Building 2, suggests passive-tree paths, edits loot filters and writes Build Planner plans. The app and docs are in Brazilian Portuguese; issues in English are welcome. You need your own Anthropic API key (usage is billed by Anthropic).*
+
+<!-- Prints: adicionar imagens em docs/ e referenciar aqui, por exemplo:
+![Chat por cima do jogo](docs/chat.png)
+![Aba Personagem](docs/personagem.png)
+-->
+
+## Sumário
+
+- [Requisitos](#requisitos)
+- [Instalação](#instala%C3%A7%C3%A3o)
+- [Chave da API da Anthropic](#chave-da-api-da-anthropic)
+- [Primeira vez](#primeira-vez)
+- [Como carregar o personagem](#como-carregar-o-personagem)
+- [Limitações conhecidas](#limita%C3%A7%C3%B5es-conhecidas)
+- [Custos e modelo](#custos-e-modelo)
+- [Contribuir, segurança e licença](#contribuir-seguran%C3%A7a-e-licen%C3%A7a)
+
+## Requisitos
+
+- **Windows 10 ou 11** (o overlay usa APIs do Windows; não roda em Linux nem macOS).
+- **[Node.js](https://nodejs.org/) 20 ou mais novo** e **[Git](https://git-scm.com/)**.
+- **Path of Exile 2** em **Tela cheia em janela** (veja [Primeira vez](#primeira-vez)).
+- **Uma chave da API da Anthropic**, com crédito na conta. Cada mensagem é cobrada por uso pela Anthropic.
+- Recomendado: **[Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases)** instalado, para o overlay ler o personagem com os status calculados.
+- Opcional: **[1Password CLI](https://developer.1password.com/docs/cli/)** (`op`), para guardar a chave no 1Password.
+
+## Instalação
+
+Ainda não há instalador; o app roda a partir do código:
+
+```powershell
+git clone https://github.com/SamuelGFDias/poe2-overlay.git
+cd poe2-overlay
+npm install
+npm start
+```
+
+Para abrir pelo menu Iniciar e junto com o jogo, veja [Abrir pelo menu Iniciar e junto com o jogo](#abrir-pelo-menu-iniciar-e-junto-com-o-jogo). Para atualizar: `git pull` e `npm install` de novo. Para desinstalar: `npm run autostart:off`, apague o atalho "PoE2 Overlay" do menu Iniciar, a pasta do projeto e, se quiser apagar também configurações, conversas e modelo de voz, a pasta `%APPDATA%\poe2-overlay`.
+
+Quem usa o [Claude Code](https://claude.com/claude-code) pode abrir a pasta do projeto e pedir "configura o overlay para mim": a skill `configurar-overlay` faz esses passos e confere cada um (veja [Skills de IA](#skills-de-ia-para-configurar-e-manter)).
+
+## Chave da API da Anthropic
+
+Crie uma chave em [console.anthropic.com](https://console.anthropic.com/settings/keys) e escolha **uma** destas formas (o app tenta nesta ordem de preferência):
+
+1. **Colar na aba Ajustes** (mais simples): a chave fica guardada criptografada pelo Windows (DPAPI) em `%APPDATA%\poe2-overlay\config.json`, fora da pasta do projeto.
+2. **1Password**: copie o exemplo e ponha a referência do item onde a chave está guardada:
+   ```powershell
+   Copy-Item config.local.example.json config.local.json
+   ```
+   ```json
+   { "apiKeyRef": "op://cofre/item/campo" }
+   ```
+   Troque `cofre`, `item` e `campo` pelos nomes do seu cofre, item e campo. Esse arquivo guarda só a referência e é ignorado pelo Git; a chave é lida com `op read` quando o app abre e fica só na memória. Detalhes abaixo, no passo 3 de [Primeira vez](#primeira-vez).
+3. **Variável de ambiente** `ANTHROPIC_API_KEY` ou o login do `ant auth login`.
+
+**Nunca** commite a chave nem a cole em issues. Se ela vazar, revogue no Console da Anthropic e crie outra.
 
 ## Primeira vez
 
@@ -22,7 +84,7 @@ Este produto não é afiliado nem endossado pela Grinding Gear Games de forma al
    npm start
    ```
 3. Chave da API da Anthropic, em uma destas formas:
-   - **1Password (recomendado)**: copie `config.local.example.json` para `config.local.json` e ponha nele a referência da chave (aqui usamos `op://Dev/POE2_MOD/credencial`). Esse arquivo guarda só a referência e não vai para o Git. Quando o app abre, ele lê a chave com o 1Password CLI (`op read`), e a chave nunca é gravada em arquivo. Com a conta de serviço do 1Password (`OP_SERVICE_ACCOUNT_TOKEN` no ambiente do usuário do Windows), ele lê a chave sem pedir Windows Hello, mesmo se for aberto por um terminal antigo. Sem conta de serviço, o 1Password pede aprovação, e o overlay só aparece depois que você aprova, para não ficar na frente da janela do Windows Hello. Também dá para colar outra referência `op://...` nas configurações.
+   - **1Password (recomendado)**: copie `config.local.example.json` para `config.local.json` e ponha nele a referência da chave (por exemplo `op://cofre/item/campo`). Esse arquivo guarda só a referência e não vai para o Git. Quando o app abre, ele lê a chave com o 1Password CLI (`op read`), e a chave nunca é gravada em arquivo. Com a conta de serviço do 1Password (`OP_SERVICE_ACCOUNT_TOKEN` no ambiente do usuário do Windows), ele lê a chave sem pedir Windows Hello, mesmo se for aberto por um terminal antigo. Sem conta de serviço, o 1Password pede aprovação, e o overlay só aparece depois que você aprova, para não ficar na frente da janela do Windows Hello. Também dá para colar outra referência `op://...` nas configurações.
    - Colar a chave na aba **Ajustes**: ela fica guardada criptografada pelo Windows.
    - A variável `ANTHROPIC_API_KEY` ou o login do `ant auth login`.
 
@@ -243,3 +305,17 @@ npm run build-tree
 - `.claude/skills/`: skills do Claude Code para configurar e manter o overlay
 
 Ideias para depois: rodar o motor de cálculo do PoB2 para medir o ganho de cada nó (como fazem os projetos `pob2-mcp`) e preço de itens via poe.ninja.
+
+## Contribuir, segurança e licença
+
+- **Contribuir:** veja o [CONTRIBUTING.md](CONTRIBUTING.md) (ambiente, testes, regras do projeto e processo de release). Mudanças por versão ficam no [CHANGELOG.md](CHANGELOG.md).
+- **Segurança:** o que o overlay acessa no seu PC e como reportar uma falha estão no [SECURITY.md](SECURITY.md). Não abra issue pública para vulnerabilidades.
+- **Licença:** [MIT](LICENSE) © 2026 Samuel Dias.
+
+### Créditos e dados de terceiros
+
+- Árvore de passivas e formato das builds: [Path of Building Community (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), gerados por `npm run build-tree`.
+- Nomes em português: dados públicos de trade da GGG (`npm run build-i18n`).
+- Classes, bases e afixos para filtros: [RePoE (fork para PoE2)](https://repoe-fork.github.io/poe2/) e o [filtro do NeverSink para PoE2](https://github.com/NeverSinkDev/NeverSink-Filter-for-PoE2) (`npm run build-filter-data`).
+- Voz para texto: [Whisper](https://huggingface.co/onnx-community/whisper-small) via [transformers.js](https://github.com/huggingface/transformers.js).
+- Path of Exile, os nomes e os dados do jogo pertencem à Grinding Gear Games.
