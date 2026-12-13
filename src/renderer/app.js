@@ -69,9 +69,15 @@ const TOOL_LABEL = {
   buscar_passivas: 'procurando na árvore',
   caminho_ate_no: 'calculando caminho na árvore',
   detalhes_dos_nos: 'lendo detalhes dos nós',
+  lembrar_preferencia: 'guardando na memória',
+  esquecer_preferencia: 'apagando da memória',
+  salvar_skill: 'salvando skill de build',
+  usar_skill: 'trocando a skill ativa',
 };
+const KB_TOOLS = ['lembrar_preferencia', 'esquecer_preferencia', 'salvar_skill', 'usar_skill'];
 api.onTool(({ name, input }) => {
-  const extra = input && (input.filtro || input.consulta) ? ` (“${input.filtro || input.consulta}”)` : '';
+  const extra = input && (input.filtro || input.consulta || input.nome) ? ` (“${input.filtro || input.consulta || input.nome}”)` : '';
+  if (KB_TOOLS.includes(name)) kbDirty = true;
   const t = document.createElement('div');
   t.className = 'tool';
   t.append(icon('search'), ' ' + (TOOL_LABEL[name] || name) + extra + '…');
@@ -82,6 +88,7 @@ api.onTool(({ name, input }) => {
 });
 api.onDone(() => {
   current = null;
+  if (kbDirty) refreshKnowledge();
 });
 api.onError((msg) => {
   add('err', msg);
@@ -169,6 +176,66 @@ $('btn-shot').onclick = async () => {
   if (!r.ok) add('err', r.error);
 };
 
+// ---------- memória e skills ----------
+let kbDirty = false;
+function kbItem(main, sub, buttons, active) {
+  const li = document.createElement('li');
+  if (active) li.className = 'active';
+  const t = document.createElement('div');
+  t.className = 'txt';
+  t.textContent = main;
+  if (sub) {
+    const sm = document.createElement('small');
+    sm.textContent = sub;
+    t.appendChild(sm);
+  }
+  li.appendChild(t);
+  for (const [label, fn] of buttons) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = fn;
+    li.appendChild(b);
+  }
+  return li;
+}
+function emptyItem(text) {
+  const li = document.createElement('li');
+  li.className = 'empty';
+  li.textContent = text;
+  return li;
+}
+function showKnowledge(data) {
+  const skills = $('kb-skills');
+  skills.replaceChildren();
+  for (const s of data.skills) {
+    const active = s.id === data.activeSkill;
+    skills.appendChild(
+      kbItem(s.name + (active ? ' (ativa)' : ''), s.description, [
+        [active ? 'Desativar' : 'Ativar', () => kbAction(api.setActiveSkill(active ? null : s.id))],
+        ['Apagar', () => confirm(`Apagar a skill "${s.name}"?`) && kbAction(api.removeSkill(s.id))],
+      ], active)
+    );
+  }
+  if (!data.skills.length) skills.appendChild(emptyItem('Nenhuma skill ainda. Use o botão "Criar skill de build".'));
+  const mem = $('kb-memories');
+  mem.replaceChildren();
+  for (const m of data.memories) mem.appendChild(kbItem(m.text, '', [['Apagar', () => kbAction(api.removeMemory(m.id))]]));
+  if (!data.memories.length) mem.appendChild(emptyItem('Nada guardado ainda.'));
+  const active = data.skills.find((s) => s.id === data.activeSkill);
+  $('skill-info').textContent = active ? `Skill de build ativa: ${active.name}` : '';
+  $('skill-info').classList.toggle('hidden', !active);
+}
+async function kbAction(promise) {
+  const r = await promise;
+  if (!r.ok) add('err', r.error);
+  showKnowledge(r.data);
+}
+async function refreshKnowledge() {
+  kbDirty = false;
+  const r = await api.getKnowledge();
+  if (r.ok) showKnowledge(r.data);
+}
+
 async function refreshSettings() {
   const s = await api.getSettings();
   $('set-model').value = s.model;
@@ -184,6 +251,7 @@ async function refreshSettings() {
 $('btn-settings').onclick = () => {
   $('settings').classList.toggle('hidden');
   refreshSettings();
+  refreshKnowledge();
 };
 $('btn-save').onclick = async () => {
   const key = $('set-key').value;
@@ -210,6 +278,7 @@ api.onHotkeys(({ toggle, screenshot }) => {
 });
 
 (async () => {
+  refreshKnowledge();
   const s = await refreshSettings();
   if (!s.hasKey) $('settings').classList.remove('hidden');
 })();

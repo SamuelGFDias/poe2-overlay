@@ -5,6 +5,7 @@ const fs = require('fs');
 const { execFile } = require('child_process');
 const path = require('path');
 const { Assistant } = require('./assistant');
+const { Knowledge } = require('./knowledge');
 const pob = require('./pob');
 
 // 'Control+`' é a tecla de aspas (à esquerda do 1) no teclado ABNT2 (VK_OEM_3); F1 fica por último porque a Steam o usa
@@ -12,6 +13,7 @@ const HOTKEY_TOGGLE = ['Control+`', 'Control+Shift+Space', 'Control+Alt+Space', 
 const HOTKEY_SCREENSHOT = ['Control+Shift+S', 'Control+Alt+S', 'Control+Shift+F2'];
 
 const assistant = new Assistant();
+let knowledge = null; // memória e skills do jogador (userData/knowledge.json)
 let win = null;
 let busy = false;
 
@@ -304,6 +306,20 @@ ipcMain.handle('screenshot', async () => {
     return { ok: false, error: e.message };
   }
 });
+// ---------- memória e skills ----------
+const knowledgeReply = (fn) => async (_e, arg) => {
+  try {
+    if (fn) fn(arg);
+    return { ok: true, data: knowledge.list() };
+  } catch (e) {
+    return { ok: false, error: e.message, data: knowledge.list() };
+  }
+};
+ipcMain.handle('knowledge:get', knowledgeReply(null));
+ipcMain.handle('knowledge:removeMemory', knowledgeReply((id) => knowledge.removeMemory(String(id))));
+ipcMain.handle('knowledge:removeSkill', knowledgeReply((id) => knowledge.removeSkill(String(id))));
+ipcMain.handle('knowledge:setActive', knowledgeReply((id) => knowledge.setActive(id ? String(id) : null)));
+
 ipcMain.handle('settings:get', () => {
   const cfg = readConfig();
   return {
@@ -345,6 +361,8 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', () => win && showOverlay());
   app.whenReady().then(async () => {
+    knowledge = new Knowledge(path.join(app.getPath('userData'), 'knowledge.json'));
+    assistant.setKnowledge(knowledge);
     createWindow();
     keyReady = applyConfig();
     // Usa o primeiro atalho livre de cada lista (outro programa pode já ter o padrão)

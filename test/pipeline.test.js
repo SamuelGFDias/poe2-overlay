@@ -129,3 +129,58 @@ test('ferramentas do assistente e bloco do personagem', async () => {
   assert.match(text, /Witch \/ Infernalist — nível 42/);
   assert.match(text, /Fireball 14\/10%/);
 });
+
+test('memória e skills: guardar, ativar e enviar ao modelo como mensagem de sistema', async () => {
+  const os = require('os');
+  const fs = require('fs');
+  const path = require('path');
+  const { Knowledge } = require('../src/knowledge');
+  const { Assistant } = require('../src/assistant');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kb-')), 'knowledge.json');
+  const k = new Knowledge(file);
+
+  const a = new Assistant();
+  a.setKnowledge(k);
+  const calls = [];
+  const replies = [
+    { content: [{ type: 'tool_use', id: 't1', name: 'lembrar_preferencia', input: { texto: 'Prefere minions e evita crítico' } }], stop_reason: 'tool_use' },
+    { content: [{ type: 'text', text: 'Anotado.' }], stop_reason: 'end_turn' },
+    { content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn' },
+    { content: [{ type: 'text', text: 'ok' }], stop_reason: 'end_turn' },
+  ];
+  a.client = {
+    beta: {
+      messages: {
+        stream: (params) => {
+          calls.push(JSON.parse(JSON.stringify(params.messages)));
+          const msg = replies.shift();
+          return { on() {}, finalMessage: async () => msg };
+        },
+      },
+    },
+  };
+  const ev = { text() {}, tool() {}, done() {} };
+
+  await a.send('Lembra que eu prefiro minions', ev);
+  // 1ª chamada: mensagem do jogador seguida da memória (vazia) como sistema
+  assert.deepStrictEqual(calls[0].map((m) => m.role), ['user', 'system']);
+  assert.match(calls[0][1].content, /nenhuma ainda/);
+  assert.strictEqual(k.list().memories[0].text, 'Prefere minions e evita crítico');
+
+  // Mudança feita pela ferramenta não é reenviada (o modelo já sabe)
+  await a.send('e agora?', ev);
+  assert.strictEqual(calls[2].filter((m) => m.role === 'system').length, 1);
+
+  // Mudança pela tela de ajustes: nova skill ativa vai como sistema depois da próxima mensagem do jogador
+  k.saveSkill({ name: 'Lich de minions', description: 'liga inicial', instructions: 'Priorizar Spirit e defesa de minions.' });
+  k.setActive('lich de minions');
+  await a.send('próximos pontos?', ev);
+  const last = calls[3];
+  assert.deepStrictEqual(last.slice(-2).map((m) => m.role), ['user', 'system']);
+  assert.match(last[last.length - 1].content, /Skill ativa "Lich de minions"[\s\S]*Priorizar Spirit/);
+
+  // Persistência no arquivo
+  const k2 = new Knowledge(file);
+  assert.strictEqual(k2.active().name, 'Lich de minions');
+  assert.throws(() => k2.removeMemory('m99'), /Não achei/);
+});

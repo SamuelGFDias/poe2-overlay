@@ -17,7 +17,20 @@ Como trabalhar:
   ou colar o código/link do Path of Building 2 (pobb.in ou poe.ninja).
 - Ao avaliar o personagem, olhe nesta ordem: resistências (limite 75%) e defesas, vida/escudo de energia, dano da habilidade principal,
   sinergia entre gemas, árvore e ascendência; depois diga o que melhorar primeiro e por quê.
-- Diga quando algo depende de liga/patch e você não tem certeza.`;
+- Diga quando algo depende de liga/patch e você não tem certeza.
+
+Memória e skills do jogador:
+- Mensagens de sistema "[MEMÓRIA E SKILLS DO JOGADOR]" trazem as preferências que ele pediu para lembrar e as skills de build dele.
+  Siga as preferências em todas as sugestões, e a skill ativa tem prioridade sobre o seu jeito padrão de montar a build.
+- Quando o jogador disser algo que deve valer sempre ("prefiro...", "não gosto de...", "jogo hardcore/SSF", "meu orçamento é..."),
+  salve com lembrar_preferencia e diga em uma linha o que ficou salvo.
+- Quando você notar um padrão que ele não pediu para salvar (ex.: sempre recusa sugestões de crítico, sempre pede defesa antes de dano),
+  pergunte se deve lembrar; só salve se ele concordar.
+- Skill de build = um guia reutilizável com nome, descrição curta e instruções (objetivo da build, prioridades de defesa e dano,
+  keystones e notáveis desejados ou proibidos, gemas centrais, ordem de progressão, orçamento). Quando o jogador quiser criar uma,
+  faça poucas perguntas para fechar o que falta, mostre um resumo e use salvar_skill depois que ele aprovar.
+  Para mudar uma skill existente, salve de novo com o mesmo nome. Use usar_skill para ativar ou desativar.
+- Nunca guarde chaves, senhas ou dados pessoais na memória ou nas skills.`;
 
 const TOOLS = [
   {
@@ -72,6 +85,56 @@ const TOOLS = [
     },
     eager_input_streaming: true,
   },
+  {
+    name: 'lembrar_preferencia',
+    description: 'Salva uma preferência duradoura do jogador (vale em todas as conversas). Use frases curtas e autoexplicativas.',
+    input_schema: {
+      type: 'object',
+      properties: { texto: { type: 'string', description: 'A preferência, ex.: "Prefere builds de minions e evita crítico".' } },
+      required: ['texto'],
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  },
+  {
+    name: 'esquecer_preferencia',
+    description: 'Apaga uma preferência salva, pelo id (ex.: "m3") que aparece na lista de preferências.',
+    input_schema: {
+      type: 'object',
+      properties: { id: { type: 'string', description: 'Id da preferência.' } },
+      required: ['id'],
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  },
+  {
+    name: 'salvar_skill',
+    description:
+      'Cria ou atualiza (mesmo nome) uma skill de build do jogador: um guia reutilizável que orienta todas as sugestões quando está ativa. Só use depois que o jogador aprovar o resumo.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        nome: { type: 'string', description: 'Nome curto, ex.: "Lich de minions barato".' },
+        descricao: { type: 'string', description: 'Uma linha dizendo quando usar.' },
+        instrucoes: { type: 'string', description: 'As regras da build: objetivo, prioridades, nós e gemas desejados ou proibidos, progressão, orçamento.' },
+        ativar: { type: 'boolean', description: 'Ativar a skill depois de salvar. Padrão: sim.' },
+      },
+      required: ['nome', 'instrucoes'],
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  },
+  {
+    name: 'usar_skill',
+    description: 'Ativa uma skill de build salva pelo nome, ou desativa a skill atual com nome vazio. Devolve as instruções da skill ativada.',
+    input_schema: {
+      type: 'object',
+      properties: { nome: { type: 'string', description: 'Nome da skill; vazio desativa.' } },
+      required: ['nome'],
+      additionalProperties: false,
+    },
+    eager_input_streaming: true,
+  },
 ];
 
 function characterBlock(ch) {
@@ -111,6 +174,13 @@ class Assistant {
     this.client = null;
     this.model = 'claude-opus-5-5';
     this.effort = 'medium';
+    this.knowledge = null; // Knowledge (memória e skills), opcional
+    this.knowledgeSeen = -1; // versão da memória que o modelo já recebeu nesta conversa
+  }
+
+  setKnowledge(k) {
+    this.knowledge = k;
+    this.knowledgeSeen = -1;
   }
 
   configure({ apiKey, model, effort }) {
@@ -133,6 +203,7 @@ class Assistant {
     this.history = [];
     this.pendingCharacter = !!this.character;
     this.pendingImages = [];
+    this.knowledgeSeen = -1;
   }
 
   runTool(name, input) {
@@ -165,9 +236,47 @@ class Assistant {
         if (!Array.isArray(input.node_ids) || !input.node_ids.every(Number.isInteger)) throw new Error('node_ids precisa ser uma lista de inteiros.');
         return input.node_ids.slice(0, 40).map(treeApi.describe);
       }
+      case 'lembrar_preferencia':
+      case 'esquecer_preferencia':
+      case 'salvar_skill':
+      case 'usar_skill':
+        return this.runKnowledgeTool(name, input);
       default:
         throw new Error(`Ferramenta desconhecida: ${name}`);
     }
+  }
+
+  runKnowledgeTool(name, input) {
+    const k = this.knowledge;
+    if (!k) throw new Error('Memória indisponível neste app.');
+    const str = (v, field) => {
+      if (typeof v !== 'string') throw new Error(`${field} precisa ser um texto.`);
+      return v;
+    };
+    let result;
+    switch (name) {
+      case 'lembrar_preferencia':
+        result = { salvo: k.addMemory(str(input.texto, 'texto')) };
+        break;
+      case 'esquecer_preferencia':
+        k.removeMemory(str(input.id, 'id'));
+        result = { apagado: input.id };
+        break;
+      case 'salvar_skill': {
+        const sk = k.saveSkill({ name: str(input.nome, 'nome'), description: input.descricao, instructions: str(input.instrucoes, 'instrucoes') });
+        if (input.ativar !== false) k.setActive(sk.id);
+        result = { salva: sk.name, ativa: k.active() ? k.active().name : null };
+        break;
+      }
+      case 'usar_skill': {
+        const sk = k.setActive(str(input.nome, 'nome').trim() || null);
+        result = sk ? { ativa: sk.name, instrucoes: sk.instructions } : { ativa: null };
+        break;
+      }
+    }
+    // O modelo já sabe da mudança pelo resultado da ferramenta
+    this.knowledgeSeen = k.version;
+    return result;
   }
 
   /**
@@ -176,7 +285,7 @@ class Assistant {
    */
   async send(userText, events) {
     if (!this.client) this.configure({});
-    const snapshot = { len: this.history.length, ch: this.pendingCharacter, imgs: [...this.pendingImages] };
+    const snapshot = { len: this.history.length, ch: this.pendingCharacter, imgs: [...this.pendingImages], seen: this.knowledgeSeen };
     try {
       await this._send(userText, events);
     } catch (e) {
@@ -184,6 +293,7 @@ class Assistant {
       this.history.length = snapshot.len;
       this.pendingCharacter = snapshot.ch;
       this.pendingImages = snapshot.imgs;
+      this.knowledgeSeen = snapshot.seen;
       throw e;
     }
   }
@@ -200,6 +310,12 @@ class Assistant {
     this.pendingImages = [];
     content.push({ type: 'text', text: userText });
     this.history.push({ role: 'user', content });
+    // Memória e skills entram como mensagem de sistema depois da mensagem do jogador (no começo da conversa
+    // ou quando mudaram pela tela de ajustes), sem mexer no prompt de sistema fixo, que fica em cache.
+    if (this.knowledge && this.knowledgeSeen !== this.knowledge.version) {
+      this.history.push({ role: 'system', content: this.knowledge.contextText() });
+      this.knowledgeSeen = this.knowledge.version;
+    }
 
     for (let turn = 0; turn < 12; turn++) {
       const stream = this.client.beta.messages.stream({

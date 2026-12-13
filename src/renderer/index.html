@@ -21,6 +21,7 @@
 
     <section id="char">
       <div id="char-info">Nenhum personagem carregado.</div>
+      <div id="skill-info" class="hint hidden"></div>
       <div class="row">
         <input id="build-input" placeholder="Cole o código do PoB2 ou link pobb.in / poe.ninja">
         <button id="btn-load">Carregar</button>
@@ -51,6 +52,14 @@
         <button id="btn-save">Salvar</button>
         <button id="btn-clear-key" class="ghost">Apagar chave</button>
       </div>
+      <div class="kb">
+        <div class="kb-title">Skills de build</div>
+        <div class="hint">Guias que você cria conversando ("cria uma skill de build para..."). A ativa orienta todas as sugestões.</div>
+        <ul id="kb-skills"></ul>
+        <div class="kb-title">Memória</div>
+        <div class="hint">Preferências que o assistente lembra em todas as conversas ("lembra que eu prefiro...").</div>
+        <ul id="kb-memories"></ul>
+      </div>
     </section>
 
     <main id="messages"></main>
@@ -64,6 +73,7 @@
       <button data-q="Analise meu personagem: o que está fraco e o que devo melhorar primeiro?">Analisar personagem</button>
       <button data-q="Quais os próximos pontos da árvore de passivas que eu devo pegar? Mostre o caminho.">Próximos pontos</button>
       <button data-q="Minhas gemas estão bem combinadas? Sugira trocas de suporte.">Gemas</button>
+      <button data-q="Quero criar uma skill de build com o meu estilo de jogo. Me faça as perguntas necessárias.">Criar skill de build</button>
     </div>
   </div>
   <script src="app.js"></script>

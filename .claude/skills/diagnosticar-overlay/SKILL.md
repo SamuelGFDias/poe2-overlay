@@ -31,6 +31,11 @@ Comece pelo sintoma que a pessoa descreveu. Confira antes de mudar algo, e só e
 - Link da página do personagem no poe.ninja não carrega direto: copie o campo "Import Code for Path of Building" da página.
 - Nome de conta ou de personagem não funciona: a GGG exige OAuth registrado para ler perfis.
 
+## Memória ou skill de build estranha
+
+- Os dados ficam em `%APPDATA%\poe2-overlay\knowledge.json` (memórias, skills e qual está ativa). A tela de ajustes do overlay mostra e apaga tudo.
+- Se o assistente segue uma regra que a pessoa não quer mais, confira a skill ativa e as memórias antes de mexer no código.
+
 ## Depois de corrigir
 
 Rode `npm test`, peça para a pessoa reabrir o overlay pelo menu Iniciar e confirme o sintoma original.

@@ -76,6 +76,16 @@ A última build carregada volta sozinha quando o app abre.
 - Sugere os próximos pontos da árvore usando a árvore real do PoE2: acha notáveis e keystones perto da sua árvore, conta os pontos e mostra o caminho nó por nó.
 - Procura nós por nome ou status ("energy shield", "minion", "Eldritch Battery").
 
+## Memória e skills de build
+
+O assistente aprende o seu jeito de jogar e guarda isso no seu PC (`%APPDATA%\poe2-overlay\knowledge.json`), valendo em todas as conversas:
+
+- **Memória**: diga algo que deve valer sempre ("lembra que eu jogo hardcore", "não gosto de builds de crítico") e ele salva. Se ele notar um padrão (por exemplo, você sempre recusa sugestões de crítico), ele pergunta se deve lembrar e só salva se você concordar.
+- **Skills de build**: guias reutilizáveis com o seu estilo, por exemplo "Lich de minions barato" com objetivo, prioridades de defesa e dano, notáveis e gemas desejados ou proibidos, ordem de progressão e orçamento. Clique em **Criar skill de build**: o assistente faz as perguntas, mostra um resumo e salva depois que você aprovar. A skill ativa orienta todas as sugestões e aparece embaixo do personagem. Para mudar uma skill, peça a mudança no chat.
+- Na tela de ajustes dá para ativar, desativar e apagar skills e apagar itens da memória.
+
+Por dentro: a memória e a skill ativa vão para o Claude como mensagem de sistema no começo de cada conversa e quando mudam pela tela de ajustes. O prompt fixo não muda, então o cache continua valendo. O assistente tem as ferramentas `lembrar_preferencia`, `esquecer_preferencia`, `salvar_skill` e `usar_skill`. Chaves, senhas e dados pessoais não devem ir para a memória.
+
 ## Custos e modelo
 
 Cada mensagem usa a API da Anthropic e é cobrada por uso. Nas configurações dá para escolher o modelo e o esforço:
@@ -108,6 +118,7 @@ npm run build-tree
 - `src/assistant.js`: conversa com o Claude e as ferramentas da árvore
 - `src/pob.js`: leitura de builds do Path of Building 2
 - `src/tree.js`: consultas na árvore (notáveis próximos, busca, caminho)
+- `src/knowledge.js`: memória e skills de build do jogador
 - `scripts/build-tree.js`: gera `data/tree.json` a partir dos dados do PoB2
 - `test/`: testes (`npm test`)
 - `.claude/skills/`: skills do Claude Code para configurar e manter o overlay
