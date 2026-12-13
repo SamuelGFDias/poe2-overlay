@@ -469,3 +469,19 @@ test('idioma: nomes oficiais em português no bloco do personagem e na ferrament
   assert.deepStrictEqual(a.runTool('traduzir_nomes', { nomes: ['Contagion'] }), [{ ingles: 'Contagion', portugues: 'Contágio' }]);
   assert.match(a.languageText(), /português do Brasil/);
 });
+
+test('skills do overlay: filtro e plano só depois de ler o guia; nomes do filtro conferidos', () => {
+  const a = new Assistant();
+  a.gameFiles = { proposeFilter: () => ({ id: 'x' }), dir: 'd' };
+  assert.throws(() => a.runTool('propor_filtro', { nome: 'n', conteudo: 'Show', resumo: 'r' }), /ler_guia/);
+  assert.match(a.runTool('ler_guia', { guia: 'filtros' }), /Primeiro bloco que casa vence/);
+  assert.throws(() => a.runTool('propor_plano_arvore', { nome: 'p', passivos: [], resumo: 'r' }), /planejador/);
+  assert.match(a.runTool('ler_guia', { guia: 'planejador' }), /Planejador de Arquétipo/);
+  a.reset();
+  assert.throws(() => a.runTool('propor_filtro', { nome: 'n', conteudo: 'Show', resumo: 'r' }), /ler_guia/);
+  const bases = a.runTool('dados_filtro', { tipo: 'bases', classe: 'Wands', busca: 'withered' });
+  assert.strictEqual(bases[0].base, 'Withered Wand');
+  const { validateFilter } = require('../src/gameFiles');
+  assert.deepStrictEqual(validateFilter('Show\n  Class == "Wands"\n  BaseType == "Withered Wand"\n  SetFontSize 40'), []);
+  assert.match(validateFilter('Show\n  BaseType == "Witherd Wand"')[0], /não existe/);
+});

@@ -4,6 +4,7 @@
 // Nada é gravado sem o jogador aprovar na tela, e o arquivo anterior vira cópia de segurança.
 // O resto da pasta (configuração do jogo etc.) o overlay não lê nem altera.
 'use strict';
+const filterData = require('./filterData');
 const fs = require('fs');
 const path = require('path');
 const treeApi = require('./tree');
@@ -49,6 +50,8 @@ function validateFilter(text) {
       if (kw === 'PlayEffect' && !COLOURS.has(args.split(/\s+/)[0]) && args !== 'None') errors.push(`linha ${n}: cor inválida em PlayEffect`);
       if (/^Set(Text|Border|Background)Color$/.test(kw) && !/^\d{1,3}(\s+\d{1,3}){2,3}$/.test(args)) errors.push(`linha ${n}: ${kw} precisa de 3 ou 4 números`);
       if (kw === 'SetFontSize' && !/^\d+$/.test(args)) errors.push(`linha ${n}: SetFontSize precisa de um número`);
+      if (kw === 'Class' || kw === 'BaseType' || kw === 'HasExplicitMod') for (const p of filterData.checkNames(kw, args)) errors.push(`linha ${n}: ${p}`);
+      if (kw === 'HasExplicitMod' && /^>=\s+\d/.test(args)) errors.push(`linha ${n}: escreva a contagem colada (>=1), não ">= 1"`);
     });
   if (!errors.length && !inBlock) errors.push('o filtro não tem nenhum bloco Show/Hide');
   return errors.slice(0, 20);

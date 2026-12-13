@@ -128,6 +128,8 @@ O assistente lê e edita os seus filtros de loot e monta planos para o **Planeja
 - **Cópia de segurança:** antes de gravar por cima, a versão anterior vai para a pasta `backups` do overlay (`%APPDATA%\poe2-overlay\backups`).
 - **Filtro:** fica em `Documentos\My Games\Path of Exile 2\<nome>.filter`. Depois de aplicar, no jogo: Opções › Jogo › Loot Filter › **Reload**.
 - **Plano:** fica em `Documentos\My Games\Path of Exile 2\BuildPlanner\Overlay - <nome>.build`, no formato oficial da GGG. Cada nó pode ter a faixa de nível em que deve ser pego e uma nota que aparece ao passar o mouse. Os nós já pegos e as gemas do personagem entram junto. No jogo, escolha o plano na lista do planejador (o jogo percebe arquivos novos nessa pasta).
+- **Skills do overlay** (pasta `skills/`): antes de propor, o assistente lê a skill certa: `filtros-de-loot.md` (adaptada da skill `poe2-loot-filter`: fluxo, regras e sintaxe) ou `planejador-de-arquetipo.md` (como escolher nós, faixas de nível e notas). Sem ler, o overlay recusa a proposta.
+- **Nomes conferidos:** classes, bases e nomes de afixo do filtro são checados contra `data/filter-data.json` (RePoE e filtro do NeverSink, as mesmas fontes da skill do Claude Code), e o assistente consulta esses dados com a ferramenta `dados_filtro`. Depois de um patch: `npm run build-filter-data`.
 - O overlay só mexe nesses dois tipos de arquivo. A configuração do jogo e o resto da pasta continuam intocados.
 
 Obs.: o "Export" do PoB2 0.25.0 para o planejador grava nomes de nó em vez dos ids do jogo (ex.: `RANGER`), e o jogo recusa com "Unrecognised passive key". Os planos do overlay usam os ids certos (ex.: `witch_sorceress_notable1`) e deixam de fora o nó de início da classe.
@@ -216,6 +218,8 @@ npm run build-tree
 - `src/transcriber.js`: voz para texto local (Whisper via transformers.js)
 - `src/conversations.js`: histórico de conversas salvo no PC
 - `src/i18n.js` e `scripts/build-i18n.js`: nomes oficiais em português (dados de trade da GGG)
+- `skills/`, `src/guides.js`: skills do overlay para filtros e para o Planejador de Arquétipo
+- `src/filterData.js` e `scripts/build-filter-data.js`: nomes válidos para filtros (classes, bases, afixos)
 - `src/gameFiles.js`: filtros de loot e planos do Build Planner (propõe, confere, grava só com aprovação e guarda cópia)
 - `src/resists.js`: penalidade de resistência por ato (lê a opção `resistancePenalty` da build do PoB2)
 - `src/pobFolder.js`: leitura das builds salvas pelo Path of Building 2 instalado

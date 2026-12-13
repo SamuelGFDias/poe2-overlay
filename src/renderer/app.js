@@ -177,6 +177,8 @@ const TOOL_LABEL = {
   usar_skill: 'trocando a skill ativa',
   definir_nivel: 'guardando o seu nível de experiência',
   traduzir_nomes: 'traduzindo nomes',
+  ler_guia: 'lendo a skill do overlay',
+  dados_filtro: 'consultando nomes para o filtro',
   listar_filtros: 'procurando os seus filtros',
   ler_filtro: 'lendo o filtro',
   propor_filtro: 'preparando o filtro',

@@ -13,7 +13,8 @@
     "icon": "electron scripts/make-icon.js",
     "autostart": "node scripts/install-shortcut.js --autostart",
     "autostart:off": "node scripts/install-shortcut.js --autostart-off",
-    "build-i18n": "node scripts/build-i18n.js"
+    "build-i18n": "node scripts/build-i18n.js",
+    "build-filter-data": "node scripts/build-filter-data.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

@@ -4,6 +4,8 @@ const Anthropic = require('@anthropic-ai/sdk');
 const treeApi = require('./tree');
 const { resistLine } = require('./resists');
 const i18n = require('./i18n');
+const guides = require('./guides');
+const filterData = require('./filterData');
 const { newId } = require('./conversations');
 
 const SYSTEM = `Você é um assistente de builds de Path of Exile 2 que roda num overlay por cima do jogo.
@@ -24,6 +26,8 @@ Como trabalhar:
 - Filtros de loot (.filter) e planos do Planejador de Arquétipo do jogo (Build Planner, arquivos .build): você lê e propõe com as
   ferramentas, e o jogador aprova na tela antes de gravar. Depois de aplicar um filtro ele precisa clicar em Reload no Loot Filter
   das opções do jogo; o plano aparece na lista do planejador. Não diga que gravou antes de um aviso do overlay confirmar.
+  Antes de propor, leia a skill do overlay com ler_guia ("filtros" ou "planejador") e siga o fluxo dela; nomes de classe, base e
+  afixo para filtros saem de dados_filtro, nunca da memória.
 - Quando o jogador pedir um prompt ou um texto para colar em outro lugar, ponha só esse texto dentro de um bloco de código markdown (três crases; sem comentários
   dentro dele): o overlay mostra um botão "Copiar" em cada bloco, além do botão que copia a resposta inteira.
 
@@ -197,6 +201,36 @@ const TOOLS = [
     },
   },
   {
+    name: 'ler_guia',
+    description:
+      'Lê uma skill do overlay (guia de trabalho). "filtros": como criar e ajustar filtros de loot. "planejador": como montar planos ' +
+      'para o Planejador de Arquétipo. Leia antes de propor_filtro ou propor_plano_arvore (uma vez por conversa).',
+    input_schema: {
+      type: 'object',
+      properties: { guia: { type: 'string', enum: ['filtros', 'planejador'] } },
+      required: ['guia'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'dados_filtro',
+    description:
+      'Nomes válidos para filtros de loot, dos dados do jogo (RePoE) e do filtro do NeverSink. tipo "classes": nomes para Class; ' +
+      '"bases": nomes para BaseType, com classe, nível de drop, defesa, requisitos e elemento; "afixos": nomes para HasExplicitMod, ' +
+      'com o texto do mod e onde rola. busca e classe em inglês, por trecho.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        tipo: { type: 'string', enum: ['classes', 'bases', 'afixos'] },
+        busca: { type: 'string', description: 'Trecho do nome ou do texto do mod, ex.: "wand", "minion", "spirit"' },
+        classe: { type: 'string', description: 'Para bases: classe (ex.: "Sceptres"). Para afixos: onde rola (ex.: "amulet", "helmet")' },
+        limite: { type: 'integer' },
+      },
+      required: ['tipo'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'listar_filtros',
     description: 'Lista os filtros de loot (.filter) do jogador na pasta do PoE2, com tamanho e data.',
     input_schema: { type: 'object', properties: {}, additionalProperties: false },
@@ -278,6 +312,8 @@ const TOOL_STATUS = {
   usar_skill: 'Trocando a skill ativa',
   definir_nivel: 'Guardando o seu nível de experiência',
   traduzir_nomes: 'Procurando os nomes em português',
+  ler_guia: 'Lendo a skill do overlay',
+  dados_filtro: 'Consultando nomes de itens para o filtro',
   listar_filtros: 'Procurando os seus filtros',
   ler_filtro: 'Lendo o filtro',
   propor_filtro: 'Preparando o filtro para você aprovar',
@@ -334,6 +370,7 @@ class Assistant {
     this.effort = 'medium';
     this.knowledge = null; // Knowledge (memória e skills), opcional
     this.knowledgeSeen = -1; // versão da memória que o modelo já recebeu nesta conversa
+    this.guidesRead = new Set(); // skills do overlay já lidas nesta conversa
     this.language = 'pt'; // idioma do jogo do jogador: 'pt' (português do Brasil) ou 'en'
   }
 
@@ -397,6 +434,7 @@ class Assistant {
     this.pendingCharacter = !!this.character;
     this.pendingImages = [];
     this.knowledgeSeen = -1;
+    this.guidesRead = new Set();
   }
 
   /** Dados para salvar a conversa atual no histórico. */
@@ -412,6 +450,7 @@ class Assistant {
     this.pendingCharacter = false; // o personagem já está no histórico da conversa
     this.pendingImages = [];
     this.knowledgeSeen = -1; // reenvia memória e skill ativa na próxima mensagem
+    this.guidesRead = new Set();
   }
 
   runTool(name, input) {
@@ -450,6 +489,13 @@ class Assistant {
       case 'usar_skill':
       case 'definir_nivel':
         return this.runKnowledgeTool(name, input);
+      case 'ler_guia': {
+        const text = guides.read(input.guia);
+        this.guidesRead.add(input.guia);
+        return text;
+      }
+      case 'dados_filtro':
+        return filterData.lookup(input || {});
       case 'listar_filtros':
       case 'ler_filtro':
       case 'propor_filtro':
@@ -472,6 +518,10 @@ class Assistant {
       if (typeof v !== 'string' || !v.trim()) throw new Error(`${field} precisa ser um texto.`);
       return v;
     };
+    const need = guides.requiredFor(name);
+    if (need && !this.guidesRead.has(need)) {
+      throw new Error(`Antes de propor, leia a skill do overlay com ler_guia {"guia": "${need}"} e siga o que ela diz.`);
+    }
     switch (name) {
       case 'listar_filtros':
         return { pasta: gf.dir, filtros: gf.listFilters() };
