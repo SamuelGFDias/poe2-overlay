@@ -7,6 +7,7 @@ const path = require('path');
 const { Assistant } = require('./assistant');
 const { Knowledge } = require('./knowledge');
 const pob = require('./pob');
+const pobFolder = require('./pobFolder');
 
 // 'Control+`' é a tecla de aspas (à esquerda do 1) no teclado ABNT2 (VK_OEM_3); F1 fica por último porque a Steam o usa
 const HOTKEY_TOGGLE = ['Control+`', 'Control+Shift+Space', 'Control+Alt+Space', 'Control+Shift+F1'];
@@ -257,6 +258,53 @@ async function loadBuild(text, { save = true } = {}) {
   return info;
 }
 
+// ---------- Path of Building 2 instalado ----------
+// Lê a build que o PoB2 salva em disco e acompanha a pasta: quando o jogador importa o personagem
+// no PoB2 e salva (Ctrl+S), o overlay carrega a versão nova sozinho.
+let pobLoadedMtime = 0;
+async function loadFromPob(file) {
+  const dir = pobFolder.buildsDir(app.getPath('documents'));
+  const builds = pobFolder.listBuilds(dir);
+  const pick = file ? builds.find((b) => path.resolve(b.file) === path.resolve(file)) : builds[0];
+  if (!pick) {
+    throw new Error(
+      `Não achei builds do Path of Building 2 em ${dir}. Abra o PoB2, importe o personagem ` +
+        '(Import/Export Build › Import from website, entrando com a sua conta da GGG) e salve com Ctrl+S.'
+    );
+  }
+  const info = await loadBuild(pobFolder.readBuild(pick.file));
+  pobLoadedMtime = pick.mtime;
+  return { ...info, pobName: pick.name };
+}
+function watchPobFolder() {
+  const dir = pobFolder.buildsDir(app.getPath('documents'));
+  if (!fs.existsSync(dir)) {
+    setTimeout(watchPobFolder, 30000); // PoB2 ainda não instalado/aberto: tenta de novo depois
+    return;
+  }
+  let timer = null;
+  try {
+    fs.watch(dir, { recursive: true }, (_event, name) => {
+      if (!name || !/\.xml$/i.test(String(name))) return;
+      clearTimeout(timer);
+      // O PoB2 grava o arquivo em partes; espera terminar
+      timer = setTimeout(async () => {
+        const file = path.join(dir, String(name));
+        const latest = pobFolder.listBuilds(dir)[0];
+        if (!latest || path.resolve(latest.file) !== path.resolve(file) || latest.mtime <= pobLoadedMtime) return;
+        try {
+          const info = await loadFromPob(file);
+          send('status', { kind: 'pob', name: info.pobName });
+        } catch (e) {
+          send('chat:error', `Não consegui ler a build salva pelo PoB2: ${e.message}`);
+        }
+      }, 1500);
+    });
+  } catch (e) {
+    console.error('watch PoB2', e.message);
+  }
+}
+
 // ---------- IPC ----------
 ipcMain.handle('chat:send', async (_e, text) => {
   if (busy) return { ok: false, error: 'Ainda respondendo a mensagem anterior.' };
@@ -287,6 +335,13 @@ ipcMain.handle('chat:reset', () => {
 ipcMain.handle('build:load', async (_e, text) => {
   try {
     return { ok: true, info: await loadBuild(text) };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+});
+ipcMain.handle('build:fromPob', async () => {
+  try {
+    return { ok: true, info: await loadFromPob() };
   } catch (e) {
     return { ok: false, error: e.message };
   }
@@ -381,6 +436,7 @@ if (!app.requestSingleInstanceLock()) {
       if (keyError) send('chat:error', keyError);
       if (!BACKGROUND) showOverlay();
       watchGame();
+      watchPobFolder();
       // Para desenvolvimento: POE2_OVERLAY_SNAPSHOT=arquivo.png salva um print da janela e fecha
       if (process.env.POE2_OVERLAY_SNAPSHOT) {
         setTimeout(async () => {

@@ -109,6 +109,7 @@ api.onBuild((info) => {
   $('clip-hint').classList.add('hidden');
 });
 api.onStatus((s) => {
+  if (s.kind === 'pob') add('sys', `Build atualizada pelo Path of Building 2 (${s.name}). Ela vai junto com a próxima mensagem.`);
   if (s.kind === 'screenshot') {
     const p = $('pending');
     p.innerHTML = '';
@@ -144,6 +145,7 @@ $('btn-load').onclick = () => {
 $('build-input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') $('btn-load').click();
 });
+$('btn-pob').onclick = () => loadBuild(api.loadFromPob());
 $('btn-clip').onclick = (e) => {
   e.preventDefault();
   loadBuild(api.loadFromClipboard());

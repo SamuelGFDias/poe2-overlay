@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('overlay', {
   reset: () => ipcRenderer.invoke('chat:reset'),
   loadBuild: (text) => ipcRenderer.invoke('build:load', text),
   loadFromClipboard: () => ipcRenderer.invoke('build:fromClipboard'),
+  loadFromPob: () => ipcRenderer.invoke('build:fromPob'),
   screenshot: () => ipcRenderer.invoke('screenshot'),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setSettings: (s) => ipcRenderer.invoke('settings:set', s),

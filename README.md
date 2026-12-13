@@ -48,6 +48,11 @@ Se outro programa já usar o atalho padrão, o overlay usa o próximo livre: Ctr
 
 O PoE2 não libera mais o perfil público sem login OAuth registrado na GGG, então o overlay usa uma destas opções:
 
+- **Path of Building 2 instalado (recomendado)**: instale o PoB2 ([GitHub oficial](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases)), importe o personagem nele (*Import/Export Build* › *Import from website*, entrando com a sua conta da GGG) e salve com **Ctrl+S**. O overlay lê a build salva em `Documentos\Path of Building (PoE2)\Builds` (ou na pasta escolhida no PoB2):
+  - o botão **Do PoB2** carrega a build salva mais recente;
+  - com o overlay aberto, toda vez que você salva no PoB2 ele recarrega sozinho e avisa no chat. Para atualizar o personagem depois de jogar, reimporte no PoB2 e salve.
+
+  O login na GGG é feito pelo próprio PoB2; o overlay não usa esse login, só lê o arquivo.
 - **Código ou link do Path of Building 2**: importe o personagem no PoB2, clique em *Export* › *Generate* e cole o código (ou um link `pobb.in/...` / `poe.ninja/poe2/pob/...`) no campo do topo. Se o código já estiver copiado, o overlay oferece carregar sozinho.
   O PoB2 traz os status calculados (vida, resistências, DPS), então é a opção mais precisa.
 - **Página do personagem no poe.ninja** (`poe.ninja/poe2/builds/<liga>/character/<conta>/<personagem>`): o link em si não carrega, mas a página tem o campo *Import Code for Path of Building*. Copie esse código e cole no overlay. Funciona com personagens que aparecem no ranking do poe.ninja.
@@ -119,6 +124,7 @@ npm run build-tree
 - `src/pob.js`: leitura de builds do Path of Building 2
 - `src/tree.js`: consultas na árvore (notáveis próximos, busca, caminho)
 - `src/knowledge.js`: memória e skills de build do jogador
+- `src/pobFolder.js`: leitura das builds salvas pelo Path of Building 2 instalado
 - `scripts/build-tree.js`: gera `data/tree.json` a partir dos dados do PoB2
 - `test/`: testes (`npm test`)
 - `.claude/skills/`: skills do Claude Code para configurar e manter o overlay

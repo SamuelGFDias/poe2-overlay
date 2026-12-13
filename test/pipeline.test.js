@@ -184,3 +184,29 @@ test('memória e skills: guardar, ativar e enviar ao modelo como mensagem de sis
   assert.strictEqual(k2.active().name, 'Lich de minions');
   assert.throws(() => k2.removeMemory('m99'), /Não achei/);
 });
+
+test('PoB2 instalado: acha a pasta de builds e a build mais recente', () => {
+  const os = require('os');
+  const fs = require('fs');
+  const path = require('path');
+  const pobFolder = require('../src/pobFolder');
+  const docs = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-'));
+  const dir = pobFolder.buildsDir(docs);
+  assert.strictEqual(dir, path.join(docs, 'Path of Building (PoE2)', 'Builds'));
+  fs.mkdirSync(path.join(dir, 'Pasta'), { recursive: true });
+  const old = path.join(dir, 'Antiga.xml');
+  const recent = path.join(dir, 'Pasta', 'Atual.xml');
+  fs.writeFileSync(old, '<PathOfBuilding2><Build/></PathOfBuilding2>');
+  fs.writeFileSync(recent, '<PathOfBuilding2><Build/></PathOfBuilding2>');
+  fs.utimesSync(old, new Date(2020, 0, 1), new Date(2020, 0, 1));
+  fs.writeFileSync(path.join(dir, 'notas.txt'), 'x');
+  const list = pobFolder.listBuilds(dir);
+  assert.deepStrictEqual(list.map((b) => b.name), ['Atual', 'Antiga']);
+  assert.match(pobFolder.readBuild(list[0].file), /PathOfBuilding2/);
+  fs.writeFileSync(old, 'qualquer coisa');
+  assert.throws(() => pobFolder.readBuild(old), /não é uma build/);
+  // Pasta escolhida no PoB2 (Settings.xml)
+  const custom = fs.mkdtempSync(path.join(os.tmpdir(), 'builds-'));
+  fs.writeFileSync(path.join(docs, 'Path of Building (PoE2)', 'Settings.xml'), `<PathOfBuilding2><Misc buildPath="${custom}"/></PathOfBuilding2>`);
+  assert.strictEqual(pobFolder.buildsDir(docs), custom);
+});
