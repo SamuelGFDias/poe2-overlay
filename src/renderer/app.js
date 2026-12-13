@@ -278,7 +278,6 @@ document.addEventListener('keydown', (e) => {
 });
 document.querySelectorAll('.quick button').forEach((b) => (b.onclick = () => sendText(b.dataset.q)));
 
-$('btn-hide').onclick = () => api.hide();
 $('btn-quit').onclick = () => api.quit();
 $('btn-new').onclick = async () => {
   await api.reset();

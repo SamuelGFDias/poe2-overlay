@@ -42,7 +42,7 @@ O overlay fica sempre com um ícone na área de notificação do Windows (a seti
 
 - **Clique no ícone**: mostra o overlay.
 - **Botão direito no ícone**: Mostrar, Esconder ou **Sair do PoE2 Overlay**.
-- O **X** e o **–** do topo só escondem o overlay; ele continua rodando e respondendo ao atalho. Para fechar de verdade (por exemplo, para abrir uma versão nova), use **Sair** no ícone.
+- O **X** do topo (e o Esc) só esconde o overlay; ele continua rodando e respondendo ao atalho. Para fechar de verdade (por exemplo, para abrir uma versão nova), use **Sair** no ícone.
 
 Dica: para o ícone ficar sempre visível, arraste-o da setinha **^** para a barra de tarefas.
 
