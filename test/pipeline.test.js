@@ -485,3 +485,17 @@ test('skills do overlay: filtro e plano só depois de ler o guia; nomes do filtr
   assert.deepStrictEqual(validateFilter('Show\n  Class == "Wands"\n  BaseType == "Withered Wand"\n  SetFontSize 40'), []);
   assert.match(validateFilter('Show\n  BaseType == "Witherd Wand"')[0], /não existe/);
 });
+
+test('nós da árvore ganham nome e efeito em português', () => {
+  const i18n = require('../src/i18n');
+  const treeApi = require('../src/tree');
+  const [force] = i18n.localizeNodes([treeApi.describe(3823)]);
+  assert.equal(force.name, 'Elemental Force');
+  assert.match(force.nome_pt, /sem nome oficial/);
+  assert.deepEqual(force.efeito_pt, ['+3% a todas as resistências elementais', 'Dano elemental aumentado em 20%']);
+  assert.equal(i18n.translateNode('Spiral into Insanity'), 'Cair em Loucura');
+  // caminho: a lista de nós dentro do objeto também é traduzida
+  const p = i18n.localizeNodes({ pointsNeeded: 1, path: [treeApi.describe(3823)] });
+  assert.equal(p.pointsNeeded, 1);
+  assert.ok(p.path[0].efeito_pt);
+});

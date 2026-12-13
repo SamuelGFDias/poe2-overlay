@@ -126,7 +126,7 @@ Os valores por ato vêm do PoB2 0.25.0. Se a GGG mudar, dá para pôr outro núm
 Na aba **Ajustes**, **Idioma do jogo** (padrão: Português) faz o assistente citar itens, bases, gemas, únicos, moedas e modificadores com o nome oficial em português, como aparecem no jogo, com o nome em inglês entre parênteses na primeira vez (o PoB2 e os filtros usam inglês).
 
 - Os nomes vêm dos dados públicos de trade da GGG em inglês e português (`data/i18n-pt.json`). O bloco do personagem já leva o glossário das gemas, itens e modificadores dele, e o assistente consulta os outros com a ferramenta `traduzir_nomes`.
-- As passivas da árvore não estão nesses dados: o assistente usa o nome em inglês e marca quando traduzir por conta própria.
+- Passivas da árvore: os notáveis que uma joia pode atribuir têm o nome oficial (ex.: Spiral into Insanity = Cair em Loucura). Os outros não têm nome em português nesses dados; aí o assistente avisa, descreve o nó pelo efeito traduzido e diz uma palavra do efeito para digitar no **Procurar Aqui** da árvore (ex.: "elementais" para o Elemental Force).
 - Nos arquivos `.filter` os nomes ficam em inglês.
 - Depois de um patch: `npm run build-i18n` atualiza os nomes.
 

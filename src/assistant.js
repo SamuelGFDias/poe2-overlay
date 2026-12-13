@@ -4,6 +4,8 @@ const Anthropic = require('@anthropic-ai/sdk');
 const treeApi = require('./tree');
 const { resistLine } = require('./resists');
 const i18n = require('./i18n');
+// Ferramentas da árvore cujo resultado ganha nome_pt/efeito_pt quando o jogo está em português
+const TREE_TOOLS = new Set(['notaveis_proximos', 'buscar_passivas', 'caminho_ate_no', 'detalhes_dos_nos']);
 const guides = require('./guides');
 const filterData = require('./filterData');
 const { newId } = require('./conversations');
@@ -421,8 +423,11 @@ class Assistant {
     return this.language === 'pt'
       ? '[IDIOMA DO JOGO] O jogo do jogador está em português do Brasil. Ao citar itens, bases, gemas, únicos, moedas e modificadores, ' +
           'use o nome oficial em português como aparece no jogo (glossário no bloco do personagem, ou a ferramenta traduzir_nomes), ' +
-          'com o nome em inglês entre parênteses na primeira vez, porque o PoB e os filtros usam inglês. As passivas da árvore não têm ' +
-          'tradução oficial nesses dados: use o nome em inglês e, se ajudar, uma tradução sua marcada como "tradução livre". ' +
+          'com o nome em inglês entre parênteses na primeira vez, porque o PoB e os filtros usam inglês. Passivas da árvore: as ferramentas da ' +
+          'árvore trazem nome_pt e efeito_pt. Se nome_pt existir, use ele (inglês entre parênteses na primeira vez). Se disser que não há nome ' +
+          'oficial, NÃO invente tradução nem mande buscar o nome em inglês: diga que o nome em português não está nos dados, descreva o nó ' +
+          'pelo efeito_pt e indique para digitar no "Procurar Aqui" da árvore uma palavra que esteja no efeito_pt (ex.: "elementais", não ' +
+          '"Elemental"), pedindo para conferir o efeito passando o mouse. ' +
           'Dentro de arquivos .filter os nomes ficam sempre em inglês.'
       : '[IDIOMA DO JOGO] O jogo do jogador está em inglês: cite itens, gemas e passivas pelo nome em inglês.';
   }
@@ -720,7 +725,9 @@ class Assistant {
         status(TOOL_STATUS[tu.name] || 'Consultando');
         try {
           const input = tu.input && typeof tu.input === 'object' ? tu.input : JSON.parse(String(tu.input || '{}'));
-          return { type: 'tool_result', tool_use_id: tu.id, content: JSON.stringify(this.runTool(tu.name, input)) };
+          let out = this.runTool(tu.name, input);
+          if (this.language === 'pt' && TREE_TOOLS.has(tu.name)) out = i18n.localizeNodes(out);
+          return { type: 'tool_result', tool_use_id: tu.id, content: JSON.stringify(out) };
         } catch (e) {
           return { type: 'tool_result', tool_use_id: tu.id, content: `Erro: ${e.message}`, is_error: true };
         }
