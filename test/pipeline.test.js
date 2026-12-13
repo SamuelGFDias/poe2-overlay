@@ -293,8 +293,24 @@ test('markdown: tabelas viram <table>, texto continua escapado', () => {
   assert.match(html, /<td><strong>Elemental Force<\/strong><\/td>/);
   assert.match(html, /&lt;b&gt;x&lt;\/b&gt;/);
   assert.doesNotMatch(html, /\|---/);
-  assert.match(html, /Ordem sugerida: A$/);
+  assert.match(html, /<p>Ordem sugerida: A<\/p>$/);
   // durante o streaming, a tabela ainda sem separador fica como texto
   assert.doesNotMatch(render('| A | B |'), /<table>/);
-  assert.match(render('# Título\ntexto'), /<strong>Título<\/strong>\ntexto/);
+  assert.match(render('# Título\ntexto'), /<h3>Título<\/h3><p>texto<\/p>/);
+});
+
+test('markdown: listas, níveis, itálico, código, separador e citação', () => {
+  const { render } = require('../src/renderer/markdown');
+  const h = render('Faça:\n\n1. **Primeiro** passo\n2. Segundo\n   - detalhe *importante*\n   - outro\n3. Terceiro\n\n---\n\n- `Ctrl+S` salva\n* item b\n\n> dica\n\n```\n<x> a\n```');
+  assert.match(h, /<ol><li><strong>Primeiro<\/strong> passo<\/li><li>Segundo<ul><li>detalhe <em>importante<\/em><\/li><li>outro<\/li><\/ul><\/li><li>Terceiro<\/li><\/ol>/);
+  assert.match(h, /<hr>/);
+  assert.match(h, /<ul><li><code>Ctrl\+S<\/code> salva<\/li><li>item b<\/li><\/ul>/);
+  assert.match(h, /<blockquote><p>dica<\/p><\/blockquote>/);
+  assert.match(h, /<pre><code>&lt;x&gt; a<\/code><\/pre>/);
+  assert.doesNotMatch(h, /\*\*/);
+  // multiplicação e nomes com asterisco não viram itálico
+  assert.doesNotMatch(render('2 * 3 * 4'), /<em>/);
+  // link só http(s)
+  assert.match(render('[poe.ninja](https://poe.ninja)'), /<a href="https:\/\/poe.ninja"/);
+  assert.doesNotMatch(render('[x](javascript:alert(1))'), /<a /);
 });
