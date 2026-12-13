@@ -1,6 +1,6 @@
 // Processo principal do Electron: janela de overlay, atalhos globais, configuração e ponte com o chat.
 'use strict';
-const { app, BrowserWindow, globalShortcut, ipcMain, screen, desktopCapturer, clipboard, safeStorage } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, screen, desktopCapturer, clipboard, safeStorage, Tray, Menu, nativeImage } = require('electron');
 const fs = require('fs');
 const { execFile } = require('child_process');
 const path = require('path');
@@ -497,7 +497,37 @@ ipcMain.handle('settings:set', async (_e, s) => {
   return { ok: true };
 });
 ipcMain.on('overlay:hide', hideOverlay);
-ipcMain.on('app:quit', () => app.quit());
+// O X do topo esconde na área de notificação; sair de verdade é pelo menu do ícone
+ipcMain.on('app:quit', () => {
+  hideOverlay();
+  const cfg = readConfig();
+  if (!cfg.trayTipShown && tray) {
+    cfg.trayTipShown = true;
+    writeConfig(cfg);
+    tray.displayBalloon({
+      iconType: 'info',
+      title: 'PoE2 Overlay continua aberto',
+      content: 'Ele fica aqui na área de notificação. Clique no ícone para abrir, ou clique com o botão direito e escolha Sair.',
+    });
+  }
+});
+
+// ---------- ícone na área de notificação (perto do relógio) ----------
+let tray = null;
+function createTray(toggleKey) {
+  const icon = nativeImage.createFromPath(path.join(__dirname, '..', 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'));
+  tray = new Tray(icon.isEmpty() ? nativeImage.createFromPath(path.join(__dirname, '..', 'assets', 'icon.png')) : icon);
+  tray.setToolTip('PoE2 Overlay' + (toggleKey ? ` (${toggleKey})` : ''));
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Mostrar overlay' + (toggleKey ? `\t${toggleKey}` : ''), click: () => showOverlay() },
+      { label: 'Esconder', click: () => hideOverlay() },
+      { type: 'separator' },
+      { label: 'Sair do PoE2 Overlay', click: () => app.quit() },
+    ])
+  );
+  tray.on('click', () => toggleOverlay());
+}
 
 // ---------- ciclo de vida ----------
 app.setAppUserModelId('PoE2Overlay.Assistente');
@@ -516,6 +546,7 @@ if (!app.requestSingleInstanceLock()) {
     const pretty = (acc) => (acc ? acc.replace('Control', 'Ctrl').replace('+`', " + ' (aspas)") : null);
     const toggleKey = pretty(register(HOTKEY_TOGGLE, toggleOverlay));
     const shotKey = pretty(register(HOTKEY_SCREENSHOT, () => captureScreen().catch((e) => send('chat:error', e.message))));
+    createTray(toggleKey);
     win.webContents.once('did-finish-load', async () => {
       send('hotkeys', { toggle: toggleKey, screenshot: shotKey });
       const missing = [!toggleKey && 'mostrar/esconder', !shotKey && 'print'].filter(Boolean);
@@ -538,6 +569,9 @@ if (!app.requestSingleInstanceLock()) {
       }
     });
   });
-  app.on('will-quit', () => globalShortcut.unregisterAll());
+  app.on('will-quit', () => {
+    globalShortcut.unregisterAll();
+    if (tray) tray.destroy();
+  });
   app.on('window-all-closed', () => app.quit());
 }

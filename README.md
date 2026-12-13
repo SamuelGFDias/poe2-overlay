@@ -4,6 +4,8 @@ Janela transparente que fica por cima do Path of Exile 2 com um chat de IA (Clau
 
 O app **não mexe no cliente do jogo**: é uma janela separada, como os overlays de preço. Assim não viola os termos da GGG.
 
+Este produto não é afiliado nem endossado pela Grinding Gear Games de forma alguma. *(This product isn't affiliated with or endorsed by Grinding Gear Games in any way.)*
+
 ## Primeira vez
 
 1. No PoE2: **Opções › Gráficos › Modo de exibição: Tela cheia em janela**. O jogo tem dois modos de tela cheia, e só esse funciona com o overlay (testado com o jogo aberto):
@@ -33,6 +35,16 @@ npm run autostart:off  # desliga a inicialização com o Windows
 ```
 
 No modo automático, o overlay confere a cada 4 segundos se o jogo (`PathOfExile*.exe`, inclusive a versão da Steam) está aberto. Ele aparece cerca de 8 segundos depois que o jogo abre, sem tirar o foco do jogo, e se esconde quando o jogo fecha.
+
+## Área de notificação (perto do relógio)
+
+O overlay fica sempre com um ícone na área de notificação do Windows (a setinha **^** perto do relógio, se estiver escondido).
+
+- **Clique no ícone**: mostra o overlay.
+- **Botão direito no ícone**: Mostrar, Esconder ou **Sair do PoE2 Overlay**.
+- O **X** e o **–** do topo só escondem o overlay; ele continua rodando e respondendo ao atalho. Para fechar de verdade (por exemplo, para abrir uma versão nova), use **Sair** no ícone.
+
+Dica: para o ícone ficar sempre visível, arraste-o da setinha **^** para a barra de tarefas.
 
 ## Atalhos
 
