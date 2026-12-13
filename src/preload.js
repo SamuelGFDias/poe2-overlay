@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('overlay', {
   onDelta: on('chat:delta'),
   onTool: on('chat:tool'),
   onDone: on('chat:done'),
+  onChatStatus: on('chat:status'),
   onError: on('chat:error'),
   onBuild: on('build:loaded'),
   onStatus: on('status'),

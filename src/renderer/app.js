@@ -50,10 +50,12 @@ async function sendText(text) {
   add('user', text);
   input.value = '';
   $('pending').classList.add('hidden');
-  current = add('bot', '');
+  current = null; // a bolha da resposta aparece com o primeiro texto; até lá, a linha de status mostra o que está acontecendo
   currentText = '';
+  setStatus('Enviando');
   setSending(true);
   const res = await api.send(text);
+  setStatus(null);
   if (!res.ok && current && !currentText) current.remove();
   setSending(false);
 }
@@ -86,11 +88,18 @@ api.onTool(({ name, input }) => {
   current = null;
   currentText = '';
 });
+function setStatus(text) {
+  $('status').classList.toggle('hidden', !text);
+  $('status-text').textContent = text ? text.replace(/[.…]+$/, '') + '…' : '';
+}
+api.onChatStatus((t) => setStatus(t));
 api.onDone(() => {
+  setStatus(null);
   current = null;
   if (kbDirty) refreshKnowledge();
 });
 api.onError((msg) => {
+  setStatus(null);
   add('err', msg);
   current = null;
   setSending(false);

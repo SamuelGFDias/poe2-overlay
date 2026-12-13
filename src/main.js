@@ -317,6 +317,7 @@ ipcMain.handle('chat:send', async (_e, text) => {
       text: (d) => send('chat:delta', d),
       tool: (name, input) => send('chat:tool', { name, input }),
       done: () => send('chat:done'),
+      status: (t) => send('chat:status', t),
     });
     saveConversation();
     return { ok: true };

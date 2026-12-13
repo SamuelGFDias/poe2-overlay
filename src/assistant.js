@@ -138,6 +138,23 @@ const TOOLS = [
   },
 ];
 
+// Frases curtas da linha de status enquanto cada ferramenta roda
+const TOOL_STATUS = {
+  notaveis_proximos: 'Olhando os notáveis perto da sua árvore',
+  buscar_passivas: 'Procurando na árvore de passivas',
+  caminho_ate_no: 'Calculando o caminho na árvore',
+  detalhes_dos_nos: 'Lendo os detalhes dos nós',
+  lembrar_preferencia: 'Guardando na memória',
+  esquecer_preferencia: 'Apagando da memória',
+  salvar_skill: 'Salvando a skill de build',
+  usar_skill: 'Trocando a skill ativa',
+};
+
+// Opus e Sonnet 5.5 devolvem notas curtas de progresso entre ferramentas com display "updates";
+// nos outros modelos o pensamento fica oculto e a linha de status mostra só as fases.
+const UPDATES_BETA = 'thinking-display-updates-2026-08-18';
+const supportsUpdates = (model) => /^claude-(opus|sonnet)-5-5/.test(model);
+
 function characterBlock(ch) {
   const summary = treeApi.allocatedSummary(ch.nodes);
   const topSmall = Object.entries(summary.smallNodeStats)
@@ -331,7 +348,11 @@ class Assistant {
   }
 
   async _send(userText, events) {
+    const status = (text) => events.status && events.status(text);
     const content = [];
+    if (this.pendingImages.length) status(this.pendingImages.length > 1 ? 'Lendo os prints' : 'Lendo o print');
+    else if (this.pendingCharacter && this.character) status('Lendo o seu personagem');
+    else status('Pensando');
     if (this.pendingCharacter && this.character) {
       content.push({ type: 'text', text: characterBlock(this.character) });
       this.pendingCharacter = false;
@@ -350,6 +371,7 @@ class Assistant {
     }
 
     for (let turn = 0; turn < 12; turn++) {
+      const updates = supportsUpdates(this.model);
       const stream = this.client.beta.messages.stream({
         model: this.model,
         max_tokens: 32000,
@@ -358,10 +380,23 @@ class Assistant {
         messages: this.history,
         cache_control: { type: 'ephemeral' },
         output_config: { effort: this.effort },
-        betas: ['server-side-fallback-2026-07-01'],
+        ...(updates ? { thinking: { type: 'adaptive', display: 'updates' } } : {}),
+        betas: ['server-side-fallback-2026-07-01', ...(updates ? [UPDATES_BETA] : [])],
         fallbacks: 'default',
       });
       stream.on('text', (delta) => events.text(delta));
+      // Linha de status: fase atual e, quando vier, a nota de progresso do modelo
+      stream.on('streamEvent', (ev) => {
+        if (ev.type !== 'content_block_start') return;
+        const t = ev.content_block && ev.content_block.type;
+        if (t === 'thinking' || t === 'redacted_thinking') status('Pensando');
+        else if (t === 'tool_use') status(TOOL_STATUS[ev.content_block.name] ? 'Preparando: ' + TOOL_STATUS[ev.content_block.name].toLowerCase() : 'Preparando uma consulta');
+        else if (t === 'text') status('Escrevendo a resposta');
+      });
+      stream.on('thinking', (_delta, snapshot) => {
+        const note = String(snapshot || '').replace(/\s+/g, ' ').trim();
+        if (note) status(note.length > 160 ? note.slice(0, 157) + '…' : note);
+      });
       const message = await stream.finalMessage();
       // Guarda o conteúdo inteiro (inclui blocos de thinking, que precisam voltar intactos)
       this.history.push({ role: 'assistant', content: message.content });
@@ -380,6 +415,7 @@ class Assistant {
 
       const results = toolUses.map((tu) => {
         events.tool(tu.name, tu.input);
+        status(TOOL_STATUS[tu.name] || 'Consultando');
         try {
           const input = tu.input && typeof tu.input === 'object' ? tu.input : JSON.parse(String(tu.input || '{}'));
           return { type: 'tool_result', tool_use_id: tu.id, content: JSON.stringify(this.runTool(tu.name, input)) };
@@ -390,6 +426,7 @@ class Assistant {
       this.history.push({ role: 'user', content: results });
       events.text('\n');
     }
+    status(null);
     events.done();
   }
 }
