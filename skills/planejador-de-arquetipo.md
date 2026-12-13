@@ -27,8 +27,14 @@ O overlay monta o arquivo no formato oficial da GGG com `propor_plano_arvore`.
    (`incluir_nos_atuais`, `incluir_gemas`). O nó de início da classe fica de fora: o jogo recusa.
 7. **Não diga que foi gravado** antes do aviso do overlay. Depois de aplicado: no jogo, abrir o
    Planejador de Arquétipo e escolher o plano na lista ("Overlay - <nome>").
-8. **Atualizar um plano:** proponha de novo com o mesmo nome; o arquivo anterior vira cópia de
-   segurança.
+8. **Alterar um plano:** veja os planos com `listar_planos` e leia o escolhido com `ler_plano` (ele devolve
+   os nós com os ids da árvore). Proponha de novo com o `nome_para_propor` devolvido, mantendo o que o
+   jogador não pediu para mudar; o cartão mostra as diferenças e o arquivo anterior vira cópia de segurança.
+9. **Excluir um plano:** use `excluir_plano`; o jogador confirma no cartão e o arquivo vai para as cópias
+   do overlay.
+10. **Planos padrão:** só os planos "Overlay - ..." podem ser alterados ou excluídos. Os outros (do jogo ou
+    de outras ferramentas) são só leitura: para mudar um deles, leia com `ler_plano` e proponha com um nome
+    novo, criando uma cópia.
 
 ## Cuidados
 

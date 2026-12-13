@@ -7,6 +7,7 @@ const i18n = require('./i18n');
 // Ferramentas da árvore cujo resultado ganha nome_pt/efeito_pt quando o jogo está em português
 const TREE_TOOLS = new Set(['notaveis_proximos', 'buscar_passivas', 'caminho_ate_no', 'detalhes_dos_nos']);
 const guides = require('./guides');
+const { defaultSkillKey } = require('./knowledge');
 const filterData = require('./filterData');
 const { newId } = require('./conversations');
 
@@ -48,7 +49,11 @@ Memória e skills do jogador:
 - Skill de build = um guia reutilizável com nome, descrição curta e instruções (objetivo da build, prioridades de defesa e dano,
   keystones e notáveis desejados ou proibidos, gemas centrais, ordem de progressão, orçamento). Quando o jogador quiser criar uma,
   faça poucas perguntas para fechar o que falta, mostre um resumo e use salvar_skill depois que ele aprovar.
-  Para mudar uma skill existente, salve de novo com o mesmo nome. Use usar_skill para ativar ou desativar.
+  Para mudar uma skill existente, leia com ler_skill e salve de novo com o mesmo nome; para apagar, use excluir_skill.
+  Alteração e exclusão aparecem num cartão na tela e só valem quando o jogador clicar em Aplicar ou Excluir.
+  Use usar_skill para ativar ou desativar.
+- As skills do overlay (filtros, planejador) e os planos do Planejador de Arquétipo que não começam com "Overlay - " são padrões:
+  não dá para alterar nem excluir. Se o jogador quiser mudar um padrão, ofereça criar uma cópia com outro nome.
 - Nunca guarde chaves, senhas ou dados pessoais na memória ou nas skills.
 
 Como ensinar (vale sempre, junto com a skill ativa):
@@ -159,7 +164,9 @@ const TOOLS = [
   {
     name: 'salvar_skill',
     description:
-      'Cria ou atualiza (mesmo nome) uma skill de build do jogador: um guia reutilizável que orienta todas as sugestões quando está ativa. Só use depois que o jogador aprovar o resumo.',
+      'Cria ou altera (mesmo nome) uma skill de build do jogador: um guia reutilizável que orienta todas as sugestões quando está ativa. ' +
+      'Skill nova é salva na hora; só use depois que o jogador aprovar o resumo. Alterar uma skill que já existe não grava: mostra as ' +
+      'diferenças num cartão e só vale se o jogador clicar em Aplicar. As skills padrão do overlay não podem ser alteradas: use outro nome.',
     input_schema: {
       type: 'object',
       properties: {
@@ -172,6 +179,30 @@ const TOOLS = [
       additionalProperties: false,
     },
     eager_input_streaming: true,
+  },
+  {
+    name: 'ler_skill',
+    description:
+      'Lê uma skill: as de build do jogador (nome, descrição, instruções) ou uma skill padrão do overlay ("filtros", "planejador"), ' +
+      'que é só leitura. Leia antes de alterar ou de criar uma cópia.',
+    input_schema: {
+      type: 'object',
+      properties: { nome: { type: 'string' } },
+      required: ['nome'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'excluir_skill',
+    description:
+      'Pede para excluir uma skill de build do jogador. Nada é apagado: o overlay mostra um cartão e só exclui se o jogador clicar em Excluir. ' +
+      'As skills padrão do overlay não podem ser excluídas.',
+    input_schema: {
+      type: 'object',
+      properties: { nome: { type: 'string' } },
+      required: ['nome'],
+      additionalProperties: false,
+    },
   },
   {
     name: 'definir_nivel',
@@ -271,6 +302,38 @@ const TOOLS = [
     eager_input_streaming: true,
   },
   {
+    name: 'listar_planos',
+    description:
+      'Lista os planos do Planejador de Arquétipo (.build) da pasta BuildPlanner. do_overlay=true: criado pelo overlay, pode ser alterado ' +
+      'ou excluído. Os outros (do jogo ou de outras ferramentas) são padrões: só leitura, mas dá para criar uma cópia.',
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'ler_plano',
+    description:
+      'Lê um plano do Planejador de Arquétipo pelo nome (com ou sem "Overlay - "): nós com os ids numéricos da árvore, faixas de nível, ' +
+      'notas e gemas. Para alterar, proponha com propor_plano_arvore e o nome_para_propor devolvido, mantendo o que o jogador não pediu ' +
+      'para mudar. Plano padrão (nome_para_propor vazio): proponha com um nome novo para criar a cópia.',
+    input_schema: {
+      type: 'object',
+      properties: { nome: { type: 'string' } },
+      required: ['nome'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'excluir_plano',
+    description:
+      'Pede para excluir um plano criado pelo overlay. Nada é apagado: o overlay mostra um cartão e só exclui se o jogador clicar em ' +
+      'Excluir (o arquivo vai para as cópias do overlay). Planos padrão não podem ser excluídos.',
+    input_schema: {
+      type: 'object',
+      properties: { nome: { type: 'string' } },
+      required: ['nome'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'propor_plano_arvore',
     description:
       'Propõe um plano para o Build Planner do jogo (o "Planejador de Arquétipo": o jogo destaca os nós do plano na árvore). ' +
@@ -351,6 +414,11 @@ const TOOL_STATUS = {
   esquecer_preferencia: 'Apagando da memória',
   salvar_skill: 'Salvando a skill de build',
   usar_skill: 'Trocando a skill ativa',
+  ler_skill: 'Lendo a skill',
+  excluir_skill: 'Preparando a exclusão da skill para você aprovar',
+  listar_planos: 'Procurando os seus planos do planejador',
+  ler_plano: 'Lendo o plano',
+  excluir_plano: 'Preparando a exclusão do plano para você aprovar',
   definir_nivel: 'Guardando o seu nível de experiência',
   traduzir_nomes: 'Procurando os nomes em português',
   ler_guia: 'Lendo a skill do overlay',
@@ -532,6 +600,8 @@ class Assistant {
       case 'salvar_skill':
       case 'usar_skill':
       case 'definir_nivel':
+      case 'ler_skill':
+      case 'excluir_skill':
         return this.runKnowledgeTool(name, input);
       case 'ler_guia': {
         const text = guides.read(input.guia);
@@ -544,6 +614,9 @@ class Assistant {
       case 'ler_filtro':
       case 'propor_filtro':
       case 'propor_plano_arvore':
+      case 'listar_planos':
+      case 'ler_plano':
+      case 'excluir_plano':
         return this.runGameFileTool(name, input);
       case 'traduzir_nomes': {
         if (!Array.isArray(input.nomes)) throw new Error('nomes precisa ser uma lista.');
@@ -590,7 +663,18 @@ class Assistant {
           this.character
         );
         this.onProposal && this.onProposal(p);
-        return { proposta: p.name, conteudo: p.detail, situacao: 'mostrada ao jogador, esperando ele aprovar' };
+        const r = { proposta: p.name, conteudo: p.detail, situacao: 'mostrada ao jogador, esperando ele aprovar' };
+        if (p.diff) Object.assign(r, { alterando: true, linhas_adicionadas: p.diff.added, linhas_removidas: p.diff.removed });
+        return r;
+      }
+      case 'listar_planos':
+        return { pasta: gf.plannerDir, planos: gf.listPlans() };
+      case 'ler_plano':
+        return gf.readPlan(str(input.nome, 'nome'));
+      case 'excluir_plano': {
+        const p = gf.proposePlanRemoval(str(input.nome, 'nome'));
+        this.onProposal && this.onProposal(p);
+        return { proposta: `excluir ${p.name}`, situacao: 'mostrada ao jogador, esperando ele confirmar' };
       }
     }
   }
@@ -617,9 +701,41 @@ class Assistant {
         result = { apagado: input.id };
         break;
       case 'salvar_skill': {
-        const sk = k.saveSkill({ name: str(input.nome, 'nome'), description: input.descricao, instructions: str(input.instrucoes, 'instrucoes') });
+        const fields = { name: str(input.nome, 'nome'), description: input.descricao, instructions: str(input.instrucoes, 'instrucoes') };
+        // Skill que já existe: a alteração vira um cartão na tela e só vale com o clique do jogador
+        if (k.findSkill(fields.name)) {
+          const p = k.proposeSkillUpdate(fields);
+          this.onProposal && this.onProposal(p);
+          result = { proposta: `alterar a skill ${p.name}`, linhas_adicionadas: p.diff.added, linhas_removidas: p.diff.removed, situacao: 'mostrada ao jogador, esperando ele aprovar' };
+          break;
+        }
+        const sk = k.saveSkill(fields);
         if (input.ativar !== false) k.setActive(sk.id);
         result = { salva: sk.name, ativa: k.active() ? k.active().name : null };
+        break;
+      }
+      case 'ler_skill': {
+        const nome = str(input.nome, 'nome');
+        const sk = k.findSkill(nome);
+        if (sk) {
+          result = { nome: sk.name, descricao: sk.description, instrucoes: sk.instructions, padrao: false, ativa: sk.id === k.data.activeSkill };
+          break;
+        }
+        const key = defaultSkillKey(nome);
+        if (!key) throw new Error(`Não achei a skill "${nome}". Skills do jogador: ${k.data.skills.map((x) => x.name).join(', ') || 'nenhuma'}; padrões do overlay: ${Object.keys(guides.GUIDES).join(', ')}.`);
+        this.guidesRead.add(key);
+        result = {
+          nome: guides.GUIDES[key].title,
+          padrao: true,
+          aviso: 'Skill padrão do overlay: só leitura. Para mudar, crie uma cópia com salvar_skill e outro nome.',
+          texto: guides.read(key),
+        };
+        break;
+      }
+      case 'excluir_skill': {
+        const p = k.proposeSkillRemoval(str(input.nome, 'nome'));
+        this.onProposal && this.onProposal(p);
+        result = { proposta: `excluir a skill ${p.name}`, situacao: 'mostrada ao jogador, esperando ele confirmar' };
         break;
       }
       case 'definir_nivel':

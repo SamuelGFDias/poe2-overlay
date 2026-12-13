@@ -10,6 +10,13 @@ usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 ### Adicionado
 
 - Provedores de IA: o chat passa por uma camada de provedores, e os Ajustes ganham a seção **Provedor de IA** (provedor, como conectar e chave). Hoje só o Claude pela chave da API; o login do Claude Code CLI está em estudo (#8).
+- Planos do Planejador de Arquétipo: o assistente lista, lê, altera e exclui os planos criados pelo overlay (`listar_planos`, `ler_plano`, `excluir_plano`). Alterar mostra as diferenças no cartão; excluir pede confirmação e guarda uma cópia (#11).
+- Skills de build: o assistente lê (`ler_skill`), altera e exclui (`excluir_skill`) as skills do jogador, sempre com confirmação na tela. A aba Conhecimento ganha **Alterar** nas skills do jogador e **Copiar** nas skills do overlay (#11).
+
+### Alterado
+
+- Skills do overlay e planos que não começam com "Overlay - " são padrões: não podem ser alterados nem excluídos; para mudar, o assistente cria uma cópia (#11).
+- Salvar uma skill de build que já existe não sobrescreve mais na hora: vira um cartão com as diferenças para aprovar (#11).
 
 ### Corrigido
 

@@ -69,6 +69,18 @@ app.whenReady().then(async () => {
     await js(`document.querySelector('.proposal details').open = true; scrollToEnd(true); 1`);
     await shot('chat');
 
+    // Alterar uma skill e excluir um plano: os cartões pedem confirmação
+    const { Knowledge } = require(path.join(ROOT, 'src', 'knowledge.js'));
+    const k = new Knowledge(path.join(tmp, 'knowledge.json'));
+    k.saveSkill({ name: 'Bruxa de lacaios e caos', description: 'Lacaios na frente, caos no fundo', instructions: 'Priorize vida dos lacaios.\nEvite crítico.' });
+    w.webContents.send('files:proposal', k.proposeSkillUpdate({ name: 'Bruxa de lacaios e caos', instructions: 'Priorize vida dos lacaios.\nResistências no máximo antes de dano.\nEvite crítico.' }));
+    fs.mkdirSync(gf.plannerDir, { recursive: true });
+    fs.writeFileSync(path.join(gf.plannerDir, 'Overlay - Lich ate 30.build'), JSON.stringify({ name: 'Lich', passives: [{ id: 'a' }, { id: 'b' }] }));
+    w.webContents.send('files:proposal', gf.proposePlanRemoval('Lich ate 30'));
+    await wait(300);
+    await js(`document.querySelectorAll('.proposal details').forEach((d) => (d.open = true)); scrollToEnd(true); 1`);
+    await shot('chat-alterar-excluir');
+
     // As outras abas buscam dados ao abrir; os exemplos entram depois
     await js(`showView('char')`);
     await wait(300);

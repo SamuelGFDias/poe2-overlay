@@ -211,6 +211,11 @@ const TOOL_LABEL = {
   esquecer_preferencia: 'apagando da memória',
   salvar_skill: 'salvando skill de build',
   usar_skill: 'trocando a skill ativa',
+  ler_skill: 'lendo a skill',
+  excluir_skill: 'preparando a exclusão da skill',
+  listar_planos: 'procurando os seus planos',
+  ler_plano: 'lendo o plano',
+  excluir_plano: 'preparando a exclusão do plano',
   definir_nivel: 'guardando o seu nível de experiência',
   traduzir_nomes: 'traduzindo nomes',
   ler_guia: 'lendo a skill do overlay',
@@ -220,7 +225,7 @@ const TOOL_LABEL = {
   propor_filtro: 'preparando o filtro',
   propor_plano_arvore: 'montando o plano da árvore',
 };
-const KB_TOOLS = ['lembrar_preferencia', 'esquecer_preferencia', 'salvar_skill', 'usar_skill', 'definir_nivel'];
+const KB_TOOLS = ['lembrar_preferencia', 'esquecer_preferencia', 'salvar_skill', 'usar_skill', 'definir_nivel', 'excluir_skill'];
 // Consultas seguidas (sem texto entre elas) ficam num grupo só: uma linha de resumo, com a lista ao clicar.
 let toolGroup = null;
 function renderToolGroup(g) {
@@ -262,8 +267,10 @@ api.onProposal((p) => {
   card.className = 'proposal';
   const title = document.createElement('div');
   title.className = 'proposal-title';
-  const what = p.kind === 'filter' ? 'Filtro de loot' : 'Plano do Planejador de Arquétipo';
-  title.textContent = `${what}: ${p.name} (${p.exists ? 'alterar' : 'novo'})`;
+  const what = { filter: 'Filtro de loot', build: 'Plano do Planejador de Arquétipo', skill: 'Skill de build' }[p.kind] || 'Arquivo';
+  const remove = p.action === 'delete';
+  title.textContent = `${what}: ${p.name} (${remove ? 'excluir' : p.exists ? 'alterar' : 'novo'})`;
+  if (remove) card.classList.add('remove');
   card.appendChild(title);
   if (p.summary) {
     const s = document.createElement('div');
@@ -273,9 +280,13 @@ api.onProposal((p) => {
   const info = document.createElement('div');
   info.className = 'hint';
   const n = (k, um, varios) => `${k} ${k === 1 ? um : varios}`;
-  info.textContent = p.diff
-    ? `${n(p.diff.added, 'linha nova ou mudada', 'linhas novas ou mudadas')}, ${n(p.diff.removed, 'removida', 'removidas')}`
-    : p.detail || '';
+  info.textContent = [
+    p.detail,
+    p.diff && `${n(p.diff.added, 'linha nova ou mudada', 'linhas novas ou mudadas')}, ${n(p.diff.removed, 'removida', 'removidas')}`,
+    remove && (p.kind === 'skill' ? 'Só é excluída se você clicar em Excluir.' : 'Só é excluído se você clicar em Excluir; uma cópia fica guardada.'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   card.appendChild(info);
   if (p.diff && p.diff.text) {
     const det = document.createElement('details');
@@ -296,7 +307,8 @@ api.onProposal((p) => {
   const row = document.createElement('div');
   row.className = 'row';
   const ok = document.createElement('button');
-  ok.textContent = 'Aplicar';
+  ok.textContent = remove ? 'Excluir' : 'Aplicar';
+  if (remove) ok.className = 'danger';
   const no = document.createElement('button');
   no.className = 'ghost';
   no.textContent = 'Descartar';
@@ -318,6 +330,11 @@ api.onProposal((p) => {
       status.textContent = 'Não gravou: ' + r.error;
       return;
     }
+    if (r.kind === 'skill') {
+      refreshKnowledge();
+      return done(r.action === 'delete' ? 'Skill excluída.' : 'Skill alterada.');
+    }
+    if (r.action === 'delete') return done('Excluído. Uma cópia ficou guardada nas cópias do overlay.');
     const tip = r.kind === 'filter' ? ' No jogo: Opções › Jogo › Loot Filter › Reload.' : ' No jogo: abra o planejador e escolha o plano na lista.';
     done(`Gravado.${r.backup ? ' A versão anterior ficou guardada nas cópias do overlay.' : ''}${tip}`);
     const open = document.createElement('button');
@@ -328,7 +345,7 @@ api.onProposal((p) => {
   };
   no.onclick = async () => {
     await api.discardProposal(p.id);
-    done('Descartado. Nada foi gravado.');
+    done(remove ? 'Cancelado. Nada foi excluído.' : 'Descartado. Nada foi gravado.');
   };
   row.append(ok, no);
   card.append(row, status);
@@ -766,6 +783,14 @@ function showView(name) {
 }
 for (const b of document.querySelectorAll('#nav button')) b.onclick = () => showView(b.dataset.view);
 $('char-strip').onclick = () => showView('char');
+function askInChat(text) {
+  showView('chat');
+  sendText(text);
+}
+// Skills padrão do overlay: só leitura; o botão pede ao assistente uma cópia que o jogador pode mudar
+document.querySelectorAll('[data-copy-skill]').forEach(
+  (b) => (b.onclick = () => askInChat(`Quero uma cópia da skill padrão "${b.dataset.copySkill}" para mudar do meu jeito. Leia a skill e me pergunte o que mudar.`))
+);
 $('btn-new-skill').onclick = () => {
   showView('chat');
   sendText('Quero criar uma skill de build com o meu estilo de jogo. Me faça as perguntas necessárias.');
@@ -808,6 +833,7 @@ function showKnowledge(data) {
     skills.appendChild(
       kbItem(s.name + (active ? ' (ativa)' : ''), s.description, [
         [active ? 'Desativar' : 'Ativar', () => kbAction(api.setActiveSkill(active ? null : s.id))],
+        ['Alterar', () => askInChat(`Quero alterar a skill de build "${s.name}". Leia como ela está e me pergunte o que mudar.`)],
         ['Apagar', () => confirm(`Apagar a skill "${s.name}"?`) && kbAction(api.removeSkill(s.id))],
       ], active)
     );

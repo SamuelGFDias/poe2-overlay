@@ -228,6 +228,9 @@ ul.list .empty { color: var(--muted); font-size: 12px; background: transparent; 
 .proposal pre.diff .add { color: #9fdc8f; background: rgba(60, 140, 60, .18); }
 .proposal pre.diff .del { color: #f09a8c; background: rgba(170, 60, 50, .2); }
 .proposal pre.diff .note { color: var(--muted); font-style: italic; }
+.proposal.remove { border-color: var(--err); }
+.proposal.remove .proposal-title { color: var(--err); }
+.proposal.remove .row button.danger:first-child { background: var(--err); border-color: var(--err); color: #fff; font-weight: 600; flex: 1; }
 .proposal.decided { border-color: var(--line-soft); }
 .proposal .row:empty { display: none; }
 .proposal .row button { border-radius: 999px; padding: 6px 14px; }
