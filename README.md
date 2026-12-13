@@ -66,7 +66,7 @@ A última build carregada volta sozinha quando o app abre.
 
 ## Limitações conhecidas
 
-- **Só funciona com o jogo em Tela cheia em janela.** Em tela cheia exclusiva nenhuma janela fica por cima do jogo, e ele minimiza quando o overlay pega o foco. O overlay detecta esse modo pelo `poe2_production_Config.ini` e avisa no chat.
+- **Só funciona com o jogo em Tela cheia em janela.** Em tela cheia exclusiva nenhuma janela fica por cima do jogo, e ele minimiza quando o overlay pega o foco. Na primeira abertura o overlay mostra essa dica. Ele não lê nem altera nenhum arquivo do jogo: as regras da GGG proíbem apps que mexem nos arquivos do jogo e permitem só ler tela, área de transferência e log, uma vez por tecla apertada.
 - **Não lê o personagem sozinho.** Os dados do personagem na GGG exigem um app OAuth registrado por eles, e não reusamos o login do Path of Building. Por isso é preciso colar o código do PoB2 / poe.ninja ou mandar um print.
 - **Link da página do personagem no poe.ninja não carrega direto.** A API que a página usa é protegida contra acesso automático; copie o código de importação da página (veja acima).
 - **Atalhos podem estar ocupados.** O Ctrl+Shift+Space pode estar em uso por outro programa e a Steam captura o F1; por isso o padrão é Ctrl + aspas, com reservas.

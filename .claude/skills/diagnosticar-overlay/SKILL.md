@@ -16,7 +16,7 @@ Comece pelo sintoma que a pessoa descreveu. Confira antes de mudar algo, e só e
 
 ## O overlay não aparece por cima do jogo, ou o jogo minimiza quando ele abre
 
-- O jogo precisa estar em **Tela cheia em janela**. Confira em `Documentos\My Games\Path of Exile 2\poe2_production_Config.ini`: `fullscreen=true` com `borderless_windowed_fullscreen=false` é tela cheia exclusiva, e nesse modo o Windows minimiza o jogo sempre que o overlay pega o foco. O overlay avisa isso no chat. Peça para a pessoa mudar no jogo (Opções › Gráficos › Modo de exibição); não edite o .ini com o jogo aberto, porque o jogo regrava o arquivo ao fechar.
+- O jogo precisa estar em **Tela cheia em janela**: em tela cheia exclusiva o Windows minimiza o jogo sempre que o overlay pega o foco. Pergunte à pessoa qual modo está em Opções › Gráficos › Modo de exibição e peça para mudar lá. Não leia nem edite os arquivos do jogo (nem o `poe2_production_Config.ini`): as regras da GGG proíbem apps que mexem nos arquivos do jogo, e o overlay também não lê esse arquivo.
 - Se a abertura automática não funcionou: o atalho de inicialização existe em `shell:startup` e aponta para `electron.exe "<pasta>" --background`? O processo do jogo bate com `/^"PathOfExile[^"]*\.exe"/` em `tasklist /FO CSV /NH`?
 
 ## Erro de chave / 1Password

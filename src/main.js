@@ -153,21 +153,19 @@ function send(channel, payload) {
 }
 
 // Em tela cheia exclusiva o Windows minimiza o jogo quando outra janela pega o foco.
-function gameInExclusiveFullscreen() {
-  try {
-    const ini = fs.readFileSync(path.join(app.getPath('documents'), 'My Games', 'Path of Exile 2', 'poe2_production_Config.ini'), 'utf8');
-    return /^\s*fullscreen\s*=\s*true\s*$/im.test(ini) && !/^\s*borderless_windowed_fullscreen\s*=\s*true\s*$/im.test(ini);
-  } catch {
-    return false;
-  }
-}
-let warnedFullscreen = false;
-function warnIfExclusiveFullscreen() {
-  if (warnedFullscreen || !gameInExclusiveFullscreen()) return;
-  warnedFullscreen = true;
-  send('chat:error',
-    'O Path of Exile 2 está em tela cheia exclusiva, por isso ele minimiza quando o overlay aparece. ' +
-    'No jogo: Opções › Gráficos › Modo de exibição: Tela cheia em janela (Windowed Fullscreen).');
+// O overlay NÃO lê arquivos do jogo (as regras da GGG proíbem apps que mexem nos arquivos do jogo):
+// só mostra esta dica uma vez, na primeira abertura.
+function showFullscreenTipOnce() {
+  const cfg = readConfig();
+  if (cfg.fullscreenTipShown) return;
+  cfg.fullscreenTipShown = true;
+  writeConfig(cfg);
+  send('status', {
+    kind: 'tip',
+    text:
+      'Dica: deixe o Path of Exile 2 em Tela cheia em janela (Opções › Gráficos › Modo de exibição). ' +
+      'Em tela cheia exclusiva o jogo minimiza quando o overlay aparece.',
+  });
 }
 
 function showOverlay() {
@@ -175,7 +173,7 @@ function showOverlay() {
   win.show();
   win.focus();
   send('overlay:shown', { clipboardBuild: !!pob.detectSource(clipboard.readText()) });
-  warnIfExclusiveFullscreen();
+  showFullscreenTipOnce();
 }
 function hideOverlay() {
   win.hide();
@@ -228,7 +226,7 @@ function watchGame() {
       setTimeout(() => {
         if (gameRunning && win && !win.isVisible() && !authPending) {
           win.showInactive();
-          warnIfExclusiveFullscreen();
+          showFullscreenTipOnce();
         }
       }, 8000);
     } else if (!running && gameRunning && win && win.isVisible()) {

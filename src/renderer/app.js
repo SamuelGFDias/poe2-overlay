@@ -184,6 +184,7 @@ api.onBuild((info) => {
   $('clip-hint').classList.add('hidden');
 });
 api.onStatus((s) => {
+  if (s.kind === 'tip') add('sys', s.text);
   if (s.kind === 'pob') add('sys', `Build atualizada pelo Path of Building 2 (${s.name}). Ela vai junto com a próxima mensagem.`);
   if (s.kind === 'screenshot') {
     showPending(s.items);
