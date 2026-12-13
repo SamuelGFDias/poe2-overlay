@@ -11,10 +11,11 @@ O app **não mexe no cliente do jogo**: é uma janela separada, como os overlays
 
 *English summary: a Windows overlay for Path of Exile 2 with a Claude chat that reads your character from Path of Building 2, suggests passive-tree paths, edits loot filters and writes Build Planner plans. The app and docs are in Brazilian Portuguese; issues in English are welcome. You need your own Anthropic API key (usage is billed by Anthropic).*
 
-<!-- Prints: adicionar imagens em docs/ e referenciar aqui, por exemplo:
-![Chat por cima do jogo](docs/chat.png)
-![Aba Personagem](docs/personagem.png)
--->
+| Chat | Personagem | Conhecimento | Ajustes |
+|---|---|---|---|
+| <img src="docs/chat.png" width="220" alt="Chat com sugestão de passivas e proposta de filtro"> | <img src="docs/personagem.png" width="220" alt="Aba Personagem com status e resistências"> | <img src="docs/conhecimento.png" width="220" alt="Aba Conhecimento com skills e memória"> | <img src="docs/ajustes.png" width="220" alt="Aba Ajustes"> |
+
+<sub>Telas com dados de exemplo. No jogo, a janela fica por cima do Path of Exile 2, com a transparência que você escolher.</sub>
 
 ## Sumário
 
