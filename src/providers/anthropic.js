@@ -8,6 +8,12 @@ const Anthropic = require('@anthropic-ai/sdk');
 const UPDATES_BETA = 'thinking-display-updates-2026-08-18';
 const supportsUpdates = (model) => /^claude-(opus|sonnet)-5-5/.test(model);
 
+// Os blocos de pensamento ficam presos ao prompt e às ferramentas da conversa em que nasceram.
+// Quando o overlay muda um dos dois (atualização, ferramenta nova), uma conversa reaberta
+// voltaria com erro 400; com "drop_block" a API descarta esses blocos e a conversa segue.
+const BINDING_BETA = 'thinking-binding-controls-2026-08-01';
+const BLOCK_BINDING = { prefix_mismatch_behavior: 'drop_block' };
+
 const STOP = { end_turn: 'end', stop_sequence: 'end', tool_use: 'tool_use', max_tokens: 'max_tokens', refusal: 'refusal' };
 
 class AnthropicProvider {
@@ -30,8 +36,8 @@ class AnthropicProvider {
       messages,
       cache_control: { type: 'ephemeral' },
       output_config: { effort },
-      ...(updates ? { thinking: { type: 'adaptive', display: 'updates' } } : {}),
-      betas: ['server-side-fallback-2026-07-01', ...(updates ? [UPDATES_BETA] : [])],
+      thinking: { type: 'adaptive', ...(updates ? { display: 'updates' } : {}), block_binding: BLOCK_BINDING },
+      betas: ['server-side-fallback-2026-07-01', BINDING_BETA, ...(updates ? [UPDATES_BETA] : [])],
       fallbacks: 'default',
     });
     stream.on('text', (delta) => events.text && events.text(delta));

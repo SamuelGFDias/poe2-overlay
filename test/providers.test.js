@@ -49,3 +49,15 @@ test('provedor Claude: normaliza a rodada e monta os resultados das ferramentas'
     ],
   });
 });
+
+test('anthropic: pede drop_block para conversas reabertas com prompt ou ferramentas diferentes', async () => {
+  for (const model of ['claude-opus-5-5', 'claude-haiku-5-5']) {
+    const p = new AnthropicProvider({ apiKey: 'teste' });
+    let req;
+    p.client = { beta: { messages: { stream: (r) => { req = r; throw new Error('parar'); } } } };
+    await assert.rejects(p.turn({ model, effort: 'high', system: 's', tools: [], messages: [] }));
+    assert.equal(req.thinking.type, 'adaptive');
+    assert.deepEqual(req.thinking.block_binding, { prefix_mismatch_behavior: 'drop_block' });
+    assert.ok(req.betas.includes('thinking-binding-controls-2026-08-01'));
+  }
+});
