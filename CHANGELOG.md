@@ -7,6 +7,10 @@ usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Corrigido
+
+- A lista de personagens mostra o nível do personagem carregado quando a cópia salva da GGG está atrasada (#22).
+
 ## [0.2.0] - 2026-12-13
 
 ### Adicionado
