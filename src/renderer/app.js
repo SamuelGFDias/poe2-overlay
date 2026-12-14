@@ -549,7 +549,9 @@ function renderCharacters(list) {
     txt.className = 'txt';
     txt.textContent = c.name;
     const small = document.createElement('small');
-    small.textContent = `${c.className} nível ${c.level} · ${c.league}${c.current ? ' · último jogado' : ''}`;
+    // A lista é uma cópia salva da GGG e fica velha; o personagem carregado tem o nível mais novo
+    const lvl = loaded && lastInfo && Number(lastInfo.level) > Number(c.level) ? lastInfo.level : c.level;
+    small.textContent = `${c.className} nível ${lvl} ·${c.league}${c.current ? ' · último jogado' : ''}`;
     txt.appendChild(small);
     const btn = document.createElement('button');
     btn.textContent = loaded ? 'Atualizar' : 'Importar';
