@@ -7,6 +7,8 @@ usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.2.1] - 2026-12-14
+
 ### Corrigido
 
 - A lista de personagens mostra o nível do personagem carregado quando a cópia salva da GGG está atrasada (#22).
@@ -62,6 +64,7 @@ Confira o arquivo com o `SHA256SUMS.txt` se quiser. Depois, cole a sua chave da 
 - Memória, skills de build, nível de experiência, histórico de conversas, fila de
   mensagens, anexos de imagem e voz para texto local (Whisper).
 
-[Não lançado]: https://github.com/SamuelGFDias/poe2-overlay/compare/v0.2.0...HEAD
+[Não lançado]: https://github.com/SamuelGFDias/poe2-overlay/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/SamuelGFDias/poe2-overlay/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/SamuelGFDias/poe2-overlay/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/SamuelGFDias/poe2-overlay/releases/tag/v0.1.0

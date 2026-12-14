@@ -1,6 +1,6 @@
 {
   "name": "poe2-overlay",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Overlay com chat de IA (Claude) para ajudar a montar builds do Path of Exile 2",
   "main": "src/main.js",
   "private": true,
