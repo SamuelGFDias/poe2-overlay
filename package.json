@@ -20,7 +20,7 @@
     "release-notes": "node scripts/release-notes.js"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@huggingface/transformers": "^4.3.2",
     "fast-xml-parser": "^5.12.1",
     "koffi": "^2.16.4"
